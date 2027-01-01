@@ -1,0 +1,3044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warehouse Ops & Universal Book Extractor Studio v33</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #2d3b52;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --combo: #8b5cf6;
+    }
+    * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 70%);
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .login-card h2 { margin: 0 0 6px; font-size: 20px; }
+    .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-warning { background: var(--warning); color: #1c1917; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    .uni-card { border:1px solid #8b5cf6; background:linear-gradient(180deg,rgba(139,92,246,0.10),rgba(17,24,39,0.9)); border-radius:14px; padding:16px; margin-bottom:16px; }
+    .uni-drop { border:2px dashed var(--border); border-radius:12px; padding:16px; text-align:center; color:var(--muted); font-size:13px; cursor:pointer; transition:.15s; }
+    .uni-drop.over { border-color:#8b5cf6; background:rgba(139,92,246,0.12); color:#fff; }
+    .wk-row { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .wk-btn { border:1px solid var(--border); background:#0b1220; color:var(--muted); border-radius:999px; padding:7px 14px; font-size:12.5px; font-weight:600; cursor:pointer; }
+    .wk-btn.on { background:rgba(16,185,129,0.18); border-color:#10b981; color:#34d399; }
+    .wk-btn.on::before { content:"● ON  "; font-size:10px; } .wk-btn:not(.on)::before { content:"○ OFF  "; font-size:10px; }
+    .uni-files { font-size:12px; color:var(--muted); margin-top:8px; }
+    .btn-combo { background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: #fff; padding: 11px 18px; font-size: 13.5px; }
+    .btn-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-ok { background: rgba(16,185,129,0.15); color: #34d399; border-color: #10b981; }
+    .pill-warn { background: rgba(245,158,11,0.15); color: #fbbf24; border-color: #f59e0b; }
+    .pill-in { background: rgba(245,158,11,0.18); color: #fbbf24; border-color: #f59e0b; }
+    .pill-com { background: rgba(59,130,246,0.18); color: #60a5fa; border-color: #3b82f6; }
+
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 22px;
+      background: #0d1322;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-tab {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .nav-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .container { max-width: 1460px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-header h3 { margin: 0; font-size: 15.5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+
+    .excel-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .excel-col-box {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+    }
+    .excel-col-hdr {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #93c5fd;
+      background: #162033;
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .excel-col-textarea {
+      width: 100%;
+      min-height: 130px;
+      background: #080d18;
+      border: 1px solid #233046;
+      color: #f8fafc;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      padding: 8px;
+      border-radius: 6px;
+      resize: vertical;
+    }
+
+    .site-selector-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.14), rgba(16,185,129,0.08));
+      border: 1px solid var(--primary);
+      border-radius: 14px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+    }
+    .combo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(139,92,246,0.16), rgba(59,130,246,0.12));
+      border: 1px solid #8b5cf6;
+      border-radius: 14px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+    }
+    .site-btn {
+      padding: 9px 18px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .site-btn.active { background: var(--success); color: #052e16; border-color: var(--success); }
+
+    .source-box-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 9px;
+      margin-bottom: 10px;
+    }
+    .source-box-row label { font-size: 12px; font-weight: 700; color: #60a5fa; white-space: nowrap; }
+
+    .progress-box {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.3s ease;
+    }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #1e293b; color: #e2e8f0; position: sticky; top: 0; }
+    tr:hover { background: rgba(255,255,255,0.03); }
+
+    .col-arrange-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 340px;
+      overflow-y: auto;
+      margin: 12px 0;
+    }
+    .col-arrange-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loginScreen">
+    <div class="login-card">
+      <h2>🔒 Warehouse Ops & Extractor Studio</h2>
+      <p>Role-Based Access • Single-Tab Automation & Sync</p>
+      <div id="loginError" class="hidden" style="background:rgba(239,68,68,0.15);border:1px solid #ef4444;color:#fca5a5;padding:9px 12px;border-radius:8px;font-size:12px;margin-bottom:14px;">
+        Invalid User ID, Password, or account disabled.
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label>User ID</label>
+          <input type="text" id="loginUser" placeholder="Enter User ID" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="loginPass" placeholder="Enter Password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn" style="width:100%;justify-content:center;padding:11px;">Sign In</button>
+      </form>
+      <details id="cloudConnectBox" style="margin-top:14px;font-size:12px;color:var(--muted);">
+        <summary style="cursor:pointer;">☁ Naya device? Cloud se connect karein (Admin key chahiye)</summary>
+        <input type="text" id="loginCloudUrl" placeholder="Web app URL" style="margin-top:8px;" />
+        <input type="password" id="loginCloudKey" placeholder="SECRET" autocomplete="off" style="margin-top:6px;" />
+        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="cloudConnectFromLogin()">Connect & users laao</button>
+        <div id="loginCloudMsg" style="margin-top:6px;"></div>
+      </details>
+    </div>
+  </div>
+
+  <div id="appShell" class="hidden">
+    <header style="flex-wrap:wrap;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+        <strong style="font-size:15px;">📚 Universal Book Extractor & Warehouse Ops v33 (Single Tab)</strong>
+        <span id="helperBadge" class="pill pill-warn">Checking Local Server (localhost:8000)...</span>
+        <button class="btn btn-secondary btn-sm" onclick="checkHelper(true)">🔄 Refresh Server</button>
+        <select id="browserSelect" onchange="syncBrowserChoice()" style="width:auto;padding:5px 10px;font-size:12px;">
+          <option value="edge">Browser: Microsoft Edge</option>
+          <option value="firefox">Browser: Firefox</option>
+          <option value="chromium">Browser: Chromium</option>
+        </select>
+        <button type="button" id="headlessToggleBtn" class="btn btn-secondary btn-sm" onclick="toggleBackgroundBrowser()">🖥️ Background Browser: OFF</button>
+        <span id="siteBadge" class="pill pill-in">Search Site: amazon.in</span>
+      </div>
+      <div id="topRight">
+        <span id="cloudPill" class="pill hidden" title="Cloud sync status">☁ —</span>
+        <span id="userBadge" class="pill">User: -</span>
+        <button type="button" class="nav-tab admin-only" id="adminIcon" title="Admin Panel" aria-label="Admin Panel" onclick="switchTab('adminTab', this)">⚙️</button>
+        <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+      </div>
+      <div id="jobBar" style="flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <select id="hdrMarket" onchange="selectMarketplace(this.value)" style="width:auto;"><option>amazon.in</option><option>amazon.com</option></select>
+              <button type="button" id="stopJobBtn" class="btn btn-danger btn-sm hidden" onclick="stopMyJob()">⏹ Stop my job</button>
+              <button type="button" class="btn btn-sm" onclick="jobAction('pause')">⏸ Pause</button>
+              <button type="button" class="btn btn-sm" onclick="jobAction('resume')">▶ Resume</button>
+              <button type="button" class="btn btn-sm" onclick="restartJob()">🔁 Restart</button>
+              <button type="button" class="btn btn-sm" onclick="refreshRestartJob()">🔄 Hard Refresh</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="serverOff()">⏻ Server OFF</button>
+              <a class="btn btn-sm" href="http://localhost:8000/tools" target="_blank">📦 Tracking / Sales Rank</a>
+      </div>
+    </header>
+
+    <div class="nav-bar">
+      <button class="nav-tab active" onclick="switchTab('extractorTab', this)">📚 Book Extractor (ISBN / Link / PDF / Title+Author)</button>
+      <button class="nav-tab" onclick="switchTab('warehouseTab', this)">🏭 Stock Master & Packing QC</button>
+      <button class="nav-tab" onclick="switchTab('trackTab', this)">🚚 Tracking</button>
+    </div>
+
+    <div class="container">
+
+      <!-- TAB 1: BOOK EXTRACTOR -->
+      <div id="extractorTab" class="tab-panel">
+        <details class="card" open><summary>🔁 India ↔ US ISBN Working</summary>
+          <iframe src="http://localhost:8000/tools#isbn" loading="lazy" title="India US ISBN" style="width:100%;height:75vh;border:0"></iframe></details>
+        <div class="site-selector-banner">
+          <div>
+            <strong style="font-size:14.5px;">🌐 Search Marketplace (ISBN & Title+Author) — Direct Link Mode for Links</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+              Priority: <b>Hardcover / Paperback / Board Book</b> — Kindle aur Large Print nahi. Box set ke andar ki books sirf Title+Author me. Single tab enforced.
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <select id="fieldPresetSelect" onchange="applyFieldPreset()" style="width:auto;padding:8px 12px;font-size:12.5px;">
+              <option value="all">Fields: All Fields</option>
+              <option value="pub_date">Fields: Publishing Date Only</option>
+              <option value="author_pub_date">Fields: Author + Publication Date</option>
+              <option value="binding_weight_price">Fields: Binding + Price + Weight</option>
+            </select>
+            <button type="button" id="btnSiteIn" class="site-btn active" onclick="selectMarketplace('amazon.in')">🇮🇳 Amazon.in (INR)</button>
+            <button type="button" id="btnSiteCom" class="site-btn" onclick="selectMarketplace('amazon.com')">🇺🇸 Amazon.com (USD)</button>
+          </div>
+        </div>
+
+
+        <div class="uni-card">
+          <div class="card-header">
+            <h3>🌐 Universal Input — Excel / PDF / Image / Title / Title+Author / ISBN / Link (sab ek jagah)</h3>
+            <span id="uniCountBadge" class="pill">0 Items</span>
+          </div>
+          <div id="uniDrop" class="uni-drop" onclick="document.getElementById('uniFileInput').click()">
+            📂 Files yahan drag & drop karein ya click karein (.xlsx .xls .csv .txt .pdf .png .jpg) — ek saath kai files chalengi
+            <input type="file" id="uniFileInput" multiple accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt,.pdf,.png,.jpg,.jpeg,.webp,.bmp" class="hidden" onchange="uniAddFiles(this.files)" />
+          </div>
+          <div id="uniFiles" class="uni-files"></div>
+          <textarea id="uniText" rows="4" style="margin-top:10px;" placeholder="Ya seedha paste karein — ISBN, Amazon link, Title, 'Title by Author', ya Excel se 2 columns (Title⇥Author). Mixed bhi chalega, har line khud pehchani jayegi."></textarea>
+          <div class="source-box-row" style="margin-top:8px;">
+            <label>📌 Source:</label>
+            <input type="text" id="uniSource" placeholder="Blank chhodein to file ka naam use hoga" />
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">Kaunsi working chalani hai (ON/OFF):</div>
+          <div class="wk-row">
+            <button type="button" class="wk-btn on" id="wkIsbn" onclick="uniToggle(this)">ISBN Working</button>
+            <button type="button" class="wk-btn on" id="wkLink" onclick="uniToggle(this)">Link Working</button>
+            <button type="button" class="wk-btn on" id="wkTitle" onclick="uniToggle(this)">Title / Title+Author Working</button>
+            <button type="button" class="wk-btn" id="wkTop" onclick="uniToggle(this)">Top Search (Title ke Top-N)</button>
+            <label style="display:flex;align-items:center;gap:6px;margin:0 0 0 6px;font-size:12.5px;color:var(--muted);">Top-N <input type="number" id="uniTopN" value="5" min="1" max="50" style="width:70px;padding:6px 8px;" /></label>
+            <label style="display:flex;align-items:center;gap:6px;margin:0 0 0 6px;font-size:12.5px;color:var(--muted);">Link pages <input type="number" id="uniLinkPages" value="" placeholder="auto" min="1" max="25" style="width:70px;padding:6px 8px;" /></label>
+          </div>
+          <div id="uniPreview" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Abhi koi data nahi.</div>
+          <div id="uniTableWrap" class="hidden" style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;">
+            <table style="width:100%;font-size:12px;border-collapse:collapse;">
+              <thead><tr><th style="width:110px;">Type</th><th>Data (edit kar sakte hain)</th><th style="width:130px;">Source</th><th style="width:44px;"></th></tr></thead>
+              <tbody id="uniBody"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-combo" onclick="uniRun()">⚡ Run Universal (sirf ON working)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="uniParse()">🔍 Preview / Detect</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="uniClear()">Clear</button>
+            <label style="display:flex;align-items:center;gap:6px;margin:0 0 0 8px;font-size:12.5px;color:#fde68a;cursor:pointer;">
+              <input type="checkbox" id="turboChk" style="width:auto;" checked /> 🚀 Turbo (tez: kam wait, images off, ISBN direct)
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;margin:0 0 0 8px;font-size:12.5px;color:#93c5fd;cursor:pointer;" title="ISBN pehle seedhe HTTP se; block/CAPTCHA aaye to khud browser par fallback">
+            </label>
+            <label>🇺🇸 US ZIP <input id="usZip" inputmode="numeric" maxlength="5" placeholder="10001" style="width:90px;" /></label>
+          </div>
+        </div>
+        <div class="combo-bar">
+          <div>
+            <strong style="font-size:14px;">🚀 Combination Batch Run (All Added Data Together in 1 Click)</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+              Link + ISBN + Title+Author sequence run: <b id="comboSummaryText">0 Links • 0 ISBNs • 0 Title+Author</b>
+            </div>
+          </div>
+          <button type="button" class="btn btn-combo" onclick="runCombinedExtraction()">⚡ Run All Added Data Together</button>
+        </div>
+
+        <div class="progress-box">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="font-size:13.5px;">⚡ Live Working Progress:</strong>
+              <span id="progressText" style="font-size:13px;color:#93c5fd;margin-left:6px;">Idle — Ready to start</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span id="progressPct" class="pill">0% (0 / 0)</span>
+              <span id="proxyPill" class="pill hidden">Proxy: —</span>
+              <span id="rowCountBadge" class="pill pill-ok">Extracted Rows: 0</span>
+            </div>
+          </div>
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+          <div id="captchaAlertBanner" class="hidden" style="margin:10px 0;padding:12px 14px;border-radius:10px;background:rgba(245,158,11,0.18);border:1px solid #f59e0b;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <span style="font-size:13px;color:#fde68a;"><b>⏸️ CAPTCHA / "I am human" detected!</b> Browser mein CAPTCHA solve karein, phir <b>OK — Resume Working</b> button dabayein. Tab tak working paused rahegi.</span>
+            <button type="button" class="btn btn-success btn-sm" onclick="confirmCaptchaResume()">✅ OK — Resume Working</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);display:flex;justify-content:space-between;">
+            <span>Current Item: <b id="currentItemText" style="color:var(--text);">None</b></span>
+            <span>Mode: <b>Strict Single Tab</b> • Priority Bindings • Clean Price & Weight (0.xxx)</span>
+          </div>
+        </div>
+
+        <div id="failedPanel" class="card hidden" style="border-color:#ef4444;">
+          <div class="card-header">
+            <h3>❌ Failed items (<span id="failedCount">0</span>) — kuch nahi mila / error</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-combo btn-sm" onclick="retryFailedItems()">🔁 Sirf failed dobara chalao</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="copyFailedItems()">📋 Copy list</button>
+            </div>
+          </div>
+          <div style="max-height:180px;overflow:auto;font-size:12px;" id="failedList"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>1️⃣ ISBN Working (Missing ISBN = "Not Found")</h3>
+              <span id="isbnCountBadge" class="pill">0 ISBNs</span>
+            </div>
+            <div class="source-box-row">
+              <label>📌 Source:</label>
+              <input type="text" id="isbnSourceInput" placeholder="Kaam kis se mila — blank chhod sakte hain" />
+            </div>
+            <textarea id="isbnTextarea" rows="4" placeholder="ISBNs paste karein (one per line or space/comma separated)..." oninput="updateAllCounters()"></textarea>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button class="btn btn-success" onclick="runIsbnWorking()">▶ Run ISBN Extraction (<span class="lblSite">amazon.in</span>)</button>
+              <button class="btn btn-danger btn-sm" onclick="document.getElementById('isbnTextarea').value='';updateAllCounters()">Clear</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>2️⃣ Link Working (Fixed Sources)</h3>
+              <span id="linkCountBadge" class="pill">0 Links</span>
+            </div>
+            <div class="source-box-row">
+              <label>📌 Source:</label>
+              <select id="linkSourceSelect" onchange="pickLinkSource()"><option value="">-- Source chunein --</option></select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;">Pages: <input type="number" id="linkPageCount" min="1" placeholder="auto" style="width:80px">
+              <label><input type="checkbox" id="linkAllPages" style="width:auto" onchange="linkPageCount.disabled=this.checked"> All pages</label>
+              <label><input type="checkbox" id="linkSkipSeen" style="width:auto" checked> 3 din me aayi books dobara nahi</label></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;">Manual Done date: <input type="date" id="linkMarkDate" style="width:auto"></div>
+            <div id="linkDaily" style="margin:8px 0;font-size:13px;"></div>
+            <div id="linkSourceInfo" style="font-size:12px;color:var(--muted);">List se source chunein, phir Run dabayein.</div>
+            <input type="hidden" id="linkSourceInput" /><input type="hidden" id="linkPageCountInput" value="1" />
+            <textarea id="linkTextarea" style="display:none;"></textarea>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button class="btn btn-success" onclick="runLinkWorking()">▶ Run</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>3️⃣ PDF Working (PDF → Title & Author / Detailed Excel)</h3>
+              <span id="pdfStatusBadge" class="pill">Ready</span>
+            </div>
+            <div class="source-box-row">
+              <label>📌 Source:</label>
+              <input type="text" id="pdfSourceInput" placeholder="PDF ka source likhein" />
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+              <input type="file" id="pdfFileInput" accept=".pdf" style="max-width:260px;" />
+              <button class="btn btn-warning btn-sm" onclick="processPdfToTitleAuthor(false)">📄 Extract to Section 4</button>
+              <button class="btn btn-success btn-sm" onclick="processPdfToTitleAuthor(true)">⚡ Extract & Auto-Run</button>
+              <button class="btn btn-success btn-sm" onclick="downloadPdfDetailedExcel()">📊 PDF → Detailed Excel (.xlsx)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>4️⃣ Title + Author Working (2 Excel-Style Columns)</h3>
+              <span id="taCountBadge" class="pill">0 Entries</span>
+            </div>
+            <div class="source-box-row">
+              <label>📌 Source:</label>
+              <input type="text" id="taSourceInput" placeholder="Kaam kis se mila — blank chhod sakte hain" />
+            </div>
+            <div class="excel-2col">
+              <div class="excel-col-box">
+                <div class="excel-col-hdr">
+                  <span>Column A: Title (Excel Paste)</span>
+                  <span id="taTitleCount">0</span>
+                </div>
+                <textarea id="taTitlesCol" class="excel-col-textarea" placeholder="Excel se Title column copy karke yahan paste karein..." oninput="updateAllCounters()"></textarea>
+              </div>
+              <div class="excel-col-box">
+                <div class="excel-col-hdr">
+                  <span>Column B: Author (Excel Paste)</span>
+                  <span id="taAuthorCount">0</span>
+                </div>
+                <textarea id="taAuthorsCol" class="excel-col-textarea" placeholder="Excel se Author column copy karke yahan paste karein..." oninput="updateAllCounters()"></textarea>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button class="btn btn-success" onclick="runTitleAuthorWorking()">▶ Run Title+Author Extraction (<span class="lblSite">amazon.in</span>)</button>
+              <button class="btn btn-danger btn-sm" onclick="clearTaColumns()">Clear Both Columns</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-header">
+            <h3>5️⃣ Title based Top Search Data Extraction (Titles / ISBNs / Links • Top-N)</h3>
+            <span id="topSearchCountBadge" class="pill">0 Inputs</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;align-items:center;">
+            <div style="width:180px;">
+              <label style="font-size:12px;color:var(--muted);">Top Books to Open</label>
+              <input type="number" id="topSearchLimit" value="5" min="1" max="50" />
+            </div>
+            <div style="flex:1;min-width:220px;">
+              <label style="font-size:12px;color:var(--muted);">📌 Source Label (optional)</label>
+              <input type="text" id="topSearchSourceInput" placeholder="Kaam kis se mila — blank chhod sakte hain" />
+            </div>
+          </div>
+          <textarea id="topSearchTextarea" rows="4" placeholder="Paste Titles, ISBNs, or Amazon Links (1 per line — Sequence resets for each new input)..." oninput="document.getElementById('topSearchCountBadge').textContent = this.value.split(/\r?\n/).filter(s=>s.trim()).length + ' Inputs';"></textarea>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+            <button class="btn btn-success" onclick="runTopSearchWorking()">▶ Run Top Search Extraction (<span class="lblSite">amazon.in</span>)</button>
+            <button class="btn btn-danger btn-sm" onclick="document.getElementById('topSearchTextarea').value='';document.getElementById('topSearchCountBadge').textContent='0 Inputs';">Clear</button>
+          </div>
+        </div>
+
+        <details class="card" id="matrixCard" open>
+          <summary>Task List / Parallel Matrix (optional)</summary>
+          <div id="mxRows">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;" class="mxRow">
+              <select class="mxMode"><option value="isbn">ISBN</option><option value="title_author">Title+Author</option><option value="link">Link</option><option value="pdf">PDF</option><option value="top_search">Top-N (5)</option></select>
+              <select class="mxBrowser"><option value="edge">Edge</option><option value="chromium">Chrome/Chromium</option><option value="firefox">Firefox</option></select>
+              <select class="mxMarket"><option>amazon.in</option><option>amazon.com</option></select>
+              <input type="file" class="mxFile" accept=".pdf" style="max-width:220px;" />
+              <textarea class="mxInput" rows="2" placeholder="Har line me ek" style="flex:1;min-width:180px;"></textarea>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addTaskRow()">＋ Task</button>
+          <button type="button" class="btn btn-sm" onclick="startMatrix()">▶ Start Parallel</button>
+          <div id="mxStatus"></div>
+        </details>
+
+        
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>📊 Extracted Records & Export (Column Arrangement First)</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <select id="wsFilter" onchange="renderResultsTable()" style="width:auto;"><option value="">All working sources</option></select>
+              <button class="btn btn-secondary btn-sm" onclick="openColumnModal()">🗂 Arrange Columns</button>
+              <button class="btn btn-success btn-sm" onclick="openColumnModalAndExport('xlsx')">📥 Export Excel (.xlsx)</button>
+              <button class="btn btn-secondary btn-sm" onclick="openColumnModalAndExport('csv')">📥 Export CSV</button>
+              <button class="btn btn-warning btn-sm" onclick="resumeCheckpoint()">🔄 Resume Checkpoint</button>
+              <button class="btn btn-danger btn-sm" onclick="resetAllRecords()">🗑 Reset All</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:420px;">
+            <table>
+              <thead><tr id="resultsHead"></tr></thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: STOCK MASTER & PACKING BOX QC -->
+      <div id="trackTab" class="tab-panel hidden">
+        <div class="card"><h3>🚚 Tracking (USPS / DHL / Track123) + ISBN Data</h3>
+          <p>Khali dikhe to run.bat se server chalu karke page refresh karein. <a href="http://localhost:8000/tools" target="_blank">Alag tab me kholein</a></p>
+          <iframe src="http://localhost:8000/tools" title="Tracking" allow="clipboard-write" style="width:100%;height:80vh;border:0;border-radius:8px"></iframe></div>
+        <details><summary>Purana tracking (result file upload)</summary><div class="card">
+        <h3>🚚 Bulk Tracking</h3>
+        <textarea id="trkIds" rows="4" placeholder="Tracking IDs paste karein"></textarea>
+        <div class="trk-bar"><button class="btn btn-primary btn-sm" onclick="trkAdd()">➕ Add IDs</button>
+        <button class="btn btn-secondary btn-sm" onclick="trkCopy()">📋 Pending IDs copy</button>
+        <label class="btn btn-success btn-sm">⬆️ Result file upload<input type="file" accept=".csv,.xlsx,.xls" hidden onchange="trkUpload(this)"></label>
+        <select id="trkFilter" onchange="trkRender()" style="width:auto"><option value="all">All</option><option value="done">Delivered</option><option value="open">Pending</option></select>
+        <button class="btn btn-sm" onclick="trkExport()">📥 Export</button>
+        <button class="btn btn-danger btn-sm" onclick="if(confirm('Tracking list clear karein?')){trk={};trkRender()}">Clear</button></div>
+        <b id="trkSum"></b>
+        <div class="table-wrap"><table><thead><tr><th>Tracking #</th><th>Status</th><th>Remark</th><th>Date</th><th>Location</th></tr></thead><tbody id="trkBody"></tbody></table></div>
+      </div></details>
+      </div>
+
+      <div id="warehouseTab" class="tab-panel hidden">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3>📦 Stock Master (90k+) & Packing Box QC</h3>
+              <span id="stockCountBadge" class="pill">0 Stock ISBNs</span>
+              <span id="packingSheetBadge" class="pill">0 Packing Rows</span>
+              <span id="syncPill" class="pill pill-ok">Sync: Manual</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="syncWarehouseNow()">🔄 Sync Now</button>
+              <button class="btn btn-success btn-sm" onclick="exportCheckedBoxesCsv()">📥 Export Checked Boxes</button>
+              <button class="btn btn-primary btn-sm" onclick="uploadFinalStockMaster()">⬆️ Final Stock Upload</button>
+            </div>
+          </div>
+          <div id="fileUploadStatus" style="font-size:12.5px;color:var(--muted);">Upload Stock Master (90k+ ISBNs) and Packing Sheet before starting Box Series QC.</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>1. Large File Upload (Stock Master & Packing Sheet)</h3>
+              <span class="pill">90k+ Ready</span>
+            </div>
+            <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Stock Master File (.xlsx / .xls / .csv / .tsv / .txt — ISBN, Location, Restriction, Title, Author, Publisher, WH02 Stock, WH03 Stock, WH Total Stock):</label>
+            <input type="file" id="stockMasterFile" accept=".xlsx,.xls,.csv,.tsv,.txt" onchange="onStockFileSelected(event)" style="margin-bottom:10px;" />
+
+            <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Packing Sheet File (.xlsx / .xls / .csv / .tsv / .txt — Col B Person, Col D Box Series, Col E Scan ISBN, Col F QTY, Col G Weight, Col J Location, Col M FNSKU Title, Col T Case QTY, Col Z QC Mark):</label>
+            <input type="file" id="packingSheetFile" accept=".xlsx,.xls,.csv,.tsv,.txt" onchange="onPackingFileSelected(event)" style="margin-bottom:10px;" />
+
+            <textarea id="stockPaste" rows="3" placeholder="Optional paste: Stock Master or Packing Sheet rows..."></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <button class="btn btn-success btn-sm" onclick="parseStockText(document.getElementById('stockPaste').value)">Load Stock Text</button>
+              <button class="btn btn-secondary btn-sm" onclick="parsePackingText(document.getElementById('stockPaste').value)">Load Packing Text</button>
+              <button class="btn btn-danger btn-sm" onclick="clearWarehouseMasterData()">Clear Loaded Data</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>2. Box Series Lookup & Label Scan (3s Cooldown)</h3>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm" onclick="toggleBoxCamera()">📷 Scan Cam</button>
+                <button class="btn btn-secondary btn-sm" id="boxTorchBtn" onclick="toggleBoxTorch()" disabled>🔦 Torch</button>
+              </div>
+            </div>
+
+            <div id="boxCamWrap" class="hidden" style="position:relative;margin-bottom:6px;height:96px;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:#000;">
+              <video id="boxCamVideo" autoplay playsinline muted style="width:100%;height:96px;object-fit:cover;"></video>
+              <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(248,113,113,.85);box-shadow:0 0 8px #f87171;"></div>
+              <div id="boxCamHud" style="position:absolute;left:6px;top:4px;font-size:11px;background:rgba(0,0,0,.6);color:#fff;padding:2px 6px;border-radius:6px;">Scanning…</div>
+              <div style="position:absolute;right:6px;top:4px;display:flex;gap:4px;">
+                <button type="button" class="btn btn-secondary btn-sm" style="padding:1px 6px;" onclick="boxCamSetZoom(1)">＋</button>
+                <button type="button" class="btn btn-secondary btn-sm" style="padding:1px 6px;" onclick="boxCamSetZoom(-1)">－</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
+              <label style="font-size:12px;color:var(--muted);">Cam/Scanner target:</label>
+              <select id="scanTarget" style="padding:3px 6px;font-size:12px;" onchange="scanTargetChanged()">
+                <option value="qc">QC Box (box series ke saath)</option>
+                <option value="isbn">ISBN Stock Check (bina box series)</option>
+              </select>
+              <label style="font-size:12px;display:flex;gap:4px;align-items:center;"><input type="checkbox" id="scanSoundChk" checked /> Beep</label>
+              <label style="font-size:12px;display:flex;gap:4px;align-items:center;"><input type="checkbox" id="scanVibChk" checked /> Vibrate</label>
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="boxSeriesInput" placeholder="Enter Box Series (e.g. 1U / U1)..." onkeydown="if(event.key==='Enter') openBoxSeries(this.value)" />
+              <button class="btn btn-primary btn-sm" onclick="openBoxSeries(document.getElementById('boxSeriesInput').value)">Open Box</button>
+            </div>
+
+            <input type="text" id="boxLabelScanInput" style="margin-top:8px;" placeholder="Scan label (ISBN / FNSKU) inside opened box & press Enter..." onkeydown="if(event.key==='Enter') handleBoxLabelScan(this.value)" />
+            <div id="boxScanMsg" style="margin-top:6px;font-size:13px;color:var(--muted);">Open a Box Series to match scanned labels against Scan ISBN & Case QTY.</div>
+            <div id="boxScanList" style="margin-top:6px;max-height:130px;overflow:auto;font-size:12.5px;"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-header">
+            <h3>3. Active Box Details, Physical Check & QC OK</h3>
+            <span id="activeBoxBadge" class="pill">No Box Open</span>
+          </div>
+          <div id="activeBoxCard" style="font-size:13px;line-height:1.65;color:var(--muted);">No Box Series selected yet.</div>
+          <div id="activeBoxControls" class="hidden" style="display:none;flex-wrap:wrap;gap:12px;margin-top:10px;align-items:center;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="physTitleOk" /> Title Physical Check</label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="physWeightOk" /> Weight Physical Check</label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="physDamageOk" /> No Physical Damage</label>
+            <input type="text" id="qcRemarkInput" placeholder="QC Remark / Manual Stock note..." style="max-width:260px;" />
+            <button class="btn btn-success btn-sm" onclick="confirmBoxQcOk()">✅ OK (Add Box to List)</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+            <h3>🔎 ISBN Stock Check (Add Packing — bina Box Series)</h3>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span id="isbnChkBadge" class="pill">0 ISBN</span>
+              <button class="btn btn-success btn-sm" onclick="exportIsbnCheckCsv()">📥 Export ISBN Check</button>
+              <button class="btn btn-success btn-sm" onclick="xlsxOut(isbnCheckList,'isbn_check','xlsx')">📥 XLSX</button>
+              <button class="btn btn-danger btn-sm" onclick="clearIsbnCheck()">Clear</button>
+            </div>
+          </div>
+          <input type="text" id="isbnChkInput" placeholder="ISBN scan/type karo (box series nahi chahiye) & Enter — Stock Master me dhundh kar data dikhega..." onkeydown="if(event.key==='Enter') handleIsbnCheckScan(this.value)" />
+          <div id="isbnChkMsg" style="margin-top:6px;font-size:13px;color:var(--muted);">Upar wala Stock Master file is check ka data hai. Same ISBN do baar scan hua to Scan Count badhega aur ⚠ DUPLICATE dikhega.</div>
+          <div class="table-wrap" style="margin-top:8px;max-height:360px;overflow:auto;">
+            <table>
+              <thead><tr>
+                <th>#</th><th>ISBN</th><th>Title</th><th>Author</th><th>Publisher</th><th>Location</th><th>Restriction</th>
+                <th>WH02</th><th>WH03</th><th>Total Stock</th><th>Scans</th><th>Manual Stock</th><th>Comment</th><th>Del</th>
+              </tr></thead>
+              <tbody id="isbnChkBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-header">
+            <h3>4. Checked Boxes List (Export to Mail Manager)</h3>
+            <span id="checkedBoxesBadge" class="pill">0 Checked Boxes</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Box Series</th>
+                  <th>Title</th>
+                  <th>Packing Person</th>
+                  <th>Scan ISBN / FNSKU</th>
+                  <th>QTY</th>
+                  <th>Case QTY</th>
+                  <th>Matched Scans</th>
+                  <th>Weight</th>
+                  <th>Location</th>
+                  <th>Stock Master</th>
+                  <th>QC Status</th>
+                  <th>Edit</th>
+                </tr>
+              </thead>
+              <tbody id="checkedBoxesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: FULL ADMIN PANEL -->
+      <div id="adminTab" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h3>👑 Full Admin Control — User, Role, Password & Section Access</h3>
+            <span class="pill pill-ok">Enhanced Admin</span>
+          </div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <input type="text" id="admUserId" placeholder="User ID (e.g. admin or user2)" />
+            <input type="password" id="admUserPass" placeholder="New / Current Password" />
+            <select id="admUserRole">
+              <option value="ADMIN">ADMIN (Full Access)</option>
+              <option value="EXTRACTOR">EXTRACTOR</option>
+              <option value="PACKER">PACKER</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;font-size:13px;">
+            <strong>Section Access:</strong>
+            <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" id="permExtractor" checked /> Book Extractor</label>
+            <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" id="permWarehouse" checked /> Stock & Box QC</label>
+            <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" id="permAdmin" /> Admin Panel</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-success btn-sm" onclick="saveAdminUser()">+ Save / Update User & Password</button>
+            <button class="btn btn-primary btn-sm" onclick="uploadFinalStockMaster()">⬆️ Push Final Stock Sync</button>
+          </div>
+          <div class="table-wrap" style="margin-top:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>User ID</th>
+                  <th>Role</th>
+                  <th>Sections</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;border-color:#f59e0b;">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+            <h3>🛰 Live Jobs Monitor (multi-user) — Admin</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <span id="adminJobsPill" class="pill">—</span>
+              <button class="btn btn-secondary btn-sm" onclick="adminRefreshJobs()">🔄 Refresh</button>
+              <button class="btn btn-danger btn-sm" onclick="adminStopAll()">⏹ Stop ALL jobs</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:260px;overflow:auto;">
+            <table>
+              <thead><tr><th>Job</th><th>User</th><th>Mode</th><th>Site</th><th>Progress</th><th>Rows</th><th>Proxy</th><th>Status</th><th></th></tr></thead>
+              <tbody id="adminJobsBody"><tr><td colspan="9" style="color:var(--muted);">Koi job nahi.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;border-color:#10b981;">
+          <div class="card-header">
+            <h3>🔁 Proxy Rotation & Server Limits — Admin</h3>
+            <span id="adminProxyPill" class="pill">—</span>
+          </div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <input type="password" id="admToken" placeholder="Server Admin Token (agar .env me ADMIN_TOKEN set hai)" autocomplete="off" />
+            <div><label style="font-size:12px;color:var(--muted);">Parallel jobs (1–8) — baaki queue me</label><input type="number" id="admMaxParallel" min="1" max="8" value="2" /></div>
+            <div><label style="font-size:12px;color:var(--muted);">Max items per job (0 = unlimited)</label><input type="number" id="admMaxItems" min="0" value="0" /></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:8px;font-size:13px;">
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="admProxyOn" /> Proxy rotation ON</label>
+            <label style="display:flex;align-items:center;gap:6px;">Har <input type="number" id="admRotateEvery" min="0" max="1000" value="10" style="width:72px;padding:5px 8px;" /> item baad proxy badlo (0 = sirf fail par)</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="admRotateFail" checked /> Item fail ho to next proxy</label>
+          </div>
+          <textarea id="admProxies" rows="4" placeholder="Har line me ek proxy:&#10;http://user:pass@host:port&#10;host:port&#10;host:port:user:pass&#10;socks5://host:port"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-success btn-sm" onclick="adminSaveSettings()">💾 Save settings</button>
+            <button class="btn btn-secondary btn-sm" onclick="adminTestProxies()">🧪 Test proxies</button>
+            <button class="btn btn-secondary btn-sm" onclick="adminLoadSettings()">↩ Reload</button>
+          </div>
+          <div id="adminProxyResult" style="font-size:12.5px;color:var(--muted);margin-top:8px;white-space:pre-wrap;"></div>
+          <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0;">Proxy list server ke <code>settings.json</code> me save hoti hai (GitHub par mat daalna). Password yahan masked (***) dikhta hai.</p>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3>📜 Activity Log — kisne kab kya chalaya</h3>
+            <div style="display:flex;gap:8px;"><button class="btn btn-secondary btn-sm" onclick="adminLoadActivity()">🔄 Refresh</button><button class="btn btn-danger btn-sm" onclick="adminClearActivity()">Clear</button></div>
+          </div>
+          <div class="table-wrap" style="max-height:260px;overflow:auto;">
+            <table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody id="adminActBody"></tbody></table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;border-color:#3b82f6;">
+          <div class="card-header">
+            <h3>☁️ Cloud Sync (Google Script) — sirf Admin ko dikhta hai</h3>
+            <span id="cloudAdminPill" class="pill">OFF</span>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">Ek Google Apps Script URL se laptop/phone ka Users, Extracted Rows, Stock Master, Packing Sheet aur Box QC data sync hota hai (GitHub API/token nahi chahiye). Setup: <code>google_apps_script/Code.gs</code> ke upar likhe 5 steps.</p>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <input type="text" id="cloudUrl" placeholder="Web app URL (https://script.google.com/macros/s/.../exec)" />
+            <input type="password" id="cloudKey" placeholder="SECRET (Code.gs wala)" autocomplete="off" />
+            <input type="text" id="cloudDevice" placeholder="Device naam (e.g. Laptop / Phone)" />
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px;font-size:13px;">
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="cloudEnabled" /> Cloud ON (manual)</label>
+            <label style="display:flex;align-items:center;gap:6px;">Har <input type="number" id="cloudInterval" min="5" max="10" value="7" style="width:64px;padding:5px 8px;" /> sec (5–10)</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-success btn-sm" onclick="cloudSaveCfg()">💾 Save & Connect</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="cloudTest()">🔌 Test connection</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="cloudManual('pull')">⬇️ Pull</button><button type="button" class="btn btn-success btn-sm" onclick="cloudManual('push')">⬆️ Push</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="cloudForceFull()">⬆️ Is device ka sab data dobara upload</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="cloudResetRemote()">🗑 Cloud data clear</button>
+          </div>
+          <div id="cloudStatusLine" style="font-size:12px;color:var(--muted);margin-top:10px;">Status: —</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <strong style="font-size:13px;">🧹 Folder size:</strong>
+            <span id="diskLine" style="font-size:12px;color:var(--muted);">—</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="cleanBrowserCache()">Browser cache saaf karo</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- COLUMN ARRANGEMENT MODAL -->
+  <div id="columnModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3>🗂 Arrange Columns Before Export</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeColumnModal()">✕</button>
+      </div>
+      <div id="colArrangeList" class="col-arrange-list"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+        <button class="btn btn-secondary" onclick="closeColumnModal()">Done</button>
+        <button id="modalExportBtn" class="btn btn-success hidden" onclick="confirmArrangedExport()">📥 Export Now</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const API_BASE = location.protocol.startsWith("http") ? location.origin : "http://localhost:8000";   // network ke dusre computer bhi
+
+  const DEFAULT_USERS = [
+    { id: "admin", passHash: "MTIzNDU2Nzg=", role: "ADMIN", active: true, perms: { extractor: true, warehouse: true, admin: true } },
+    { id: "packer1", passHash: "MTIzNDU2Nzg=", role: "PACKER", active: true, perms: { extractor: false, warehouse: true, admin: false } }
+  ];
+
+  let backgroundBrowserEnabled = localStorage.getItem("wh_headless_v33") === "true";
+  let selectedBrowser = localStorage.getItem("wh_browser_v33") || "edge";
+
+  function syncBrowserChoice() {
+    const sel = document.getElementById("browserSelect");
+    if (sel) {
+      selectedBrowser = sel.value;
+      localStorage.setItem("wh_browser_v33", selectedBrowser);
+    }
+  }
+
+  function syncBackgroundToggleBtn() {
+    const btn = document.getElementById("headlessToggleBtn");
+    if (!btn) return;
+    btn.textContent = backgroundBrowserEnabled ? "🕵️ Background Browser: ON" : "🖥️ Background Browser: OFF";
+    btn.className = backgroundBrowserEnabled ? "btn btn-success btn-sm" : "btn btn-secondary btn-sm";
+  }
+
+  async function toggleBackgroundBrowser() {
+    backgroundBrowserEnabled = !backgroundBrowserEnabled;
+    localStorage.setItem("wh_headless_v33", String(backgroundBrowserEnabled));
+    syncBackgroundToggleBtn();
+    try {
+      await fetch(`${API_BASE}/browser/visibility`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ headless: backgroundBrowserEnabled, job_id: currentJobId || null, user_id: curUserId() }),
+      });
+    } catch (e) {}
+  }
+
+  function getUsers() {
+    const raw = localStorage.getItem("wh_users_v34");
+    return raw ? JSON.parse(raw) : DEFAULT_USERS;
+  }
+  function saveUsers(list) {
+    localStorage.setItem("wh_users_v34", JSON.stringify(list));
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const uid = document.getElementById("loginUser").value.trim();
+    const pw = document.getElementById("loginPass").value;
+    const user = getUsers().find(u => u.id === uid && u.active && atob(u.passHash) === pw);
+    if (!user) {
+      document.getElementById("loginError").classList.remove("hidden");
+      return;
+    }
+    document.getElementById("loginError").classList.add("hidden");
+    sessionStorage.setItem("wh_sess_v34", JSON.stringify(user));
+    bootSession();
+  });
+
+  function bootSession() {
+    const raw = sessionStorage.getItem("wh_sess_v34");
+    if (!raw) return;
+    const user = JSON.parse(raw);
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appShell").classList.remove("hidden");
+    document.getElementById("userBadge").textContent = `${user.role} • ${user.id}`;
+    const perms = user.perms || (user.role === "ADMIN"
+      ? { extractor: true, warehouse: true, admin: true }
+      : { extractor: false, warehouse: true, admin: false });
+    const tabMap = [
+      { id: "extractorTab", ok: !!perms.extractor },
+      { id: "warehouseTab", ok: !!perms.warehouse },
+      { id: "trackTab", ok: !!perms.warehouse },
+      { id: "adminTab", ok: !!perms.admin && user.role === "ADMIN" },
+    ];
+    const navBtns = tabMap.map(t => document.querySelector(`.nav-tab[onclick*="${t.id}"]`));
+    document.getElementById("jobBar").classList.toggle("hidden", !perms.extractor);
+    tabMap.forEach((t, idx) => {
+      if (navBtns[idx]) navBtns[idx].classList.toggle("hidden", !t.ok);
+    });
+    const firstAllowed = tabMap.find(t => t.ok);
+    if (firstAllowed && navBtns.length) {
+      const firstIdx = tabMap.indexOf(firstAllowed);
+      switchTab(firstAllowed.id, navBtns[firstIdx]);
+    }
+    const bSel = document.getElementById("browserSelect");
+    if (bSel) bSel.value = selectedBrowser;
+    syncBrowserChoice();
+    syncBackgroundToggleBtn();
+    renderAdminTable();
+checkHelper(false);
+  }
+
+  function logout() {
+    sessionStorage.removeItem("wh_sess_v34");
+    location.reload();
+  }
+
+  function prefillAdminEdit(uid, role) {
+    document.getElementById("admUserId").value = uid;
+    document.getElementById("admUserPass").value = "";
+    document.getElementById("admUserRole").value = role;
+    document.getElementById("admUserPass").focus();
+  }
+
+  function getPermChecksFromForm() {
+    return {
+      extractor: !!document.getElementById("permExtractor")?.checked,
+      warehouse: !!document.getElementById("permWarehouse")?.checked,
+      admin: !!document.getElementById("permAdmin")?.checked,
+    };
+  }
+
+  function saveAdminUser() {
+    const id = document.getElementById("admUserId").value.trim();
+    const pw = document.getElementById("admUserPass").value;
+    const role = document.getElementById("admUserRole").value;
+    const perms = getPermChecksFromForm();
+    if (!id || !pw) return alert("User ID aur Password daalein.");
+    const existing = getUsers().find(u => u.id === id);
+    const active = existing ? existing.active : true;
+    const users = getUsers().filter(u => u.id !== id);
+    users.push({ id, passHash: btoa(pw), role, active, perms });
+    saveUsers(users);
+    const sessRaw = sessionStorage.getItem("wh_sess_v34");
+    if (sessRaw) {
+      const sess = JSON.parse(sessRaw);
+      if (sess.id === id) {
+        sessionStorage.setItem("wh_sess_v34", JSON.stringify({ id, passHash: btoa(pw), role, active, perms }));
+        document.getElementById("userBadge").textContent = `${role} • ${id}`;
+      }
+    }
+    document.getElementById("admUserPass").value = "";
+    renderAdminTable();
+    alert(`Password / User '${id}' update ho gaya.`);
+  }
+
+  function toggleUserActive(uid) {
+    if (uid === "admin") return alert("Primary admin disable nahi ho sakta.");
+    saveUsers(getUsers().map(u => u.id === uid ? { ...u, active: !u.active } : u));
+    renderAdminTable();
+  }
+
+  function renderAdminTable() {
+    const tb = document.getElementById("adminUsersBody");
+    if (!tb) return;
+    tb.innerHTML = getUsers().map(u => {
+      const p = u.perms || (u.role === "ADMIN" ? { extractor: true, warehouse: true, admin: true } : { extractor: false, warehouse: true, admin: false });
+      const secList = [
+        p.extractor ? "Extractor" : "",
+        p.warehouse ? "Stock/QC" : "",
+        p.admin ? "Admin" : "",
+      ].filter(Boolean).join(", ") || "None";
+      return `
+      <tr>
+        <td><b>${u.id}</b></td>
+        <td>${u.role}</td>
+        <td>${secList}</td>
+        <td>${u.active ? "Active" : "Disabled"}</td>
+        <td style="display:flex;gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="prefillAdminEdit('${u.id}', '${u.role}')">🔑 Change Password</button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleUserActive('${u.id}')">${u.active ? "Disable" : "Enable"}</button>
+        </td>
+      </tr>
+    `;
+    }).join("");
+  }
+
+  async function checkHelper(manual = false) {
+    const badge = document.getElementById("helperBadge");
+    badge.textContent = "Checking localhost:8000...";
+    badge.className = "pill pill-warn";
+    try {
+      const r = await fetch(`${API_BASE}/health?t=${Date.now()}`);
+      if (r.ok) {
+        const d = await r.json();
+        badge.textContent = `✅ Server Connected (${d.version || 'v33'})`;
+        badge.className = "pill pill-ok";
+        return true;
+      }
+    } catch (e) {}
+    badge.textContent = "⚠️ Server Offline (Run start_helper.bat & Refresh)";
+    badge.className = "pill pill-warn";
+    if (manual) alert("Local server offline hai. Pehle start.bat run karein.");
+    return false;
+  }
+
+  let selectedMarketplace = "amazon.in";
+  function selectMarketplace(site) {
+    selectedMarketplace = site;
+    document.getElementById("btnSiteIn").classList.toggle("active", site === "amazon.in");
+    document.getElementById("btnSiteCom").classList.toggle("active", site === "amazon.com");
+    document.getElementById("hdrMarket").value = site;
+    const sb = document.getElementById("siteBadge");
+    sb.textContent = `Search Site: ${site}`;
+    sb.className = "pill " + (site === "amazon.in" ? "pill-in" : "pill-com");
+    document.querySelectorAll(".lblSite").forEach(el => el.textContent = site);
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+    document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+    document.getElementById(id).classList.remove("hidden");
+    btn.classList.add("active");
+    if (id === "adminTab" && typeof adminTabOpened === "function") adminTabOpened();
+  }
+
+  function cleanStr(s) {
+    return (s || "").replace(/\s+/g, " ").trim();
+  }
+
+  function cleanBindingOnly(rawBinding) {
+    let b = cleanStr(rawBinding);
+    b = b.replace(/(?:₹|\$|£|€|INR|USD|GBP|EUR)\s*[0-9][0-9,]*\.?[0-9]*.*$/i, "");
+    b = b.replace(/\s+(?:or\s+)?(?:₹|\$|£|€|INR|USD|GBP|EUR)\b.*$/i, "");
+    b = b.replace(/\s+[0-9][0-9,]*\.[0-9]{1,2}\s*$/, "");
+    b = b.replace(/\s*[\—\–\-|:]+\s*$/, "");
+    return cleanStr(b);
+  }
+
+  function extractPriceFromBindingText(rawBinding) {
+    const m = cleanStr(rawBinding).match(/(?:₹|\$|£|€|INR|USD|GBP|EUR)\s*([0-9][0-9,]*\.?[0-9]*)/i);
+    return m ? m[1].replace(/,/g, "") : "";
+  }
+
+  function getSelectedFieldsList() {
+    const preset = document.getElementById("fieldPresetSelect")?.value || "all";
+    if (preset === "pub_date") return ["pub_date"];
+    if (preset === "author_pub_date") return ["author", "pub_date"];
+    if (preset === "binding_weight_price") return ["binding", "currency", "price", "weight"];
+    return ["*"];
+  }
+
+  function applyFieldPreset() {
+    const preset = document.getElementById("fieldPresetSelect")?.value || "all";
+    const enabledMap = {
+      all: null,
+      pub_date: new Set(["isbn13", "isbn10", "title", "pub_date", "marketplace", "source", "url"]),
+      author_pub_date: new Set(["isbn13", "isbn10", "title", "author", "pub_date", "marketplace", "source", "url"]),
+      binding_weight_price: new Set(["isbn13", "isbn10", "title", "binding", "currency", "price", "weight", "marketplace", "source", "url"]),
+    }[preset];
+    if (enabledMap) {
+      COLUMNS_CONFIG.forEach(c => { c.enabled = enabledMap.has(c.key); });
+      renderResultsTable();
+    }
+  }
+
+  function getIsbnList() {
+    return [...new Set(document.getElementById("isbnTextarea").value.split(/[\s,;|\n\r]+/).map(cleanStr).filter(Boolean))];
+  }
+
+  function getLinkList() {
+    return document.getElementById("linkTextarea").value.split(/\r?\n/).map(cleanStr).filter(Boolean);
+  }
+
+  function getAlignedTitleAuthorPairs() {
+    const tLines = document.getElementById("taTitlesCol").value.split(/\r?\n/).map(cleanStr);
+    const aLines = document.getElementById("taAuthorsCol").value.split(/\r?\n/).map(cleanStr);
+    const maxLen = Math.max(tLines.length, aLines.length);
+    const pairs = [];
+    for (let i = 0; i < maxLen; i++) {
+      const t = tLines[i] || "";
+      const a = aLines[i] || "";
+      if (t) pairs.push({ title: t, author: a });
+    }
+    return pairs;
+  }
+
+  function updateAllCounters() {
+    const isbns = getIsbnList();
+    const links = getLinkList();
+    const pairs = getAlignedTitleAuthorPairs();
+    const tCount = document.getElementById("taTitlesCol").value.split(/\r?\n/).map(cleanStr).filter(Boolean).length;
+    const aCount = document.getElementById("taAuthorsCol").value.split(/\r?\n/).map(cleanStr).filter(Boolean).length;
+    document.getElementById("isbnCountBadge").textContent = `${isbns.length} ISBNs`;
+    document.getElementById("linkCountBadge").textContent = `${links.length} Links`;
+    document.getElementById("taTitleCount").textContent = String(tCount);
+    document.getElementById("taAuthorCount").textContent = String(aCount);
+    document.getElementById("taCountBadge").textContent = `${pairs.length} Entries`;
+    document.getElementById("comboSummaryText").textContent = `${links.length} Links • ${isbns.length} ISBNs • ${pairs.length} Title+Author`;
+  }
+
+  function clearTaColumns() {
+    document.getElementById("taTitlesCol").value = "";
+    document.getElementById("taAuthorsCol").value = "";
+    updateAllCounters();
+  }
+
+  let extractedRows = JSON.parse(localStorage.getItem("book_rows_v33") || "[]");
+  let pollTimer = null;
+
+  function rowDedupKey(r) {
+    const x = sanitizeRow(r);
+    const idKey = cleanStr(x.asin || x.isbn13 || x.isbn10 || x.url || "").toLowerCase();
+    const tKey = cleanStr(x.title).toLowerCase();
+    const bKey = cleanStr(x.binding).toLowerCase();
+    return `${idKey}|${tKey}|${bKey}|${cleanStr(x.marketplace).toLowerCase()}`;
+  }
+
+  function dedupeRows(rows) {
+    const seen = new Set();
+    const out = [];
+    for (const raw of (rows || [])) {
+      const r = sanitizeRow(raw);
+      const k = rowDedupKey(r);
+      if (!k || k === "||") continue;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(r);
+    }
+    return out;
+  }
+
+  function inferCurrencyFromMarketplace(mp, fallbackCur) {
+    const m = cleanStr(mp).toLowerCase();
+    if (m.includes("amazon.in")) return "INR";
+    if (m.includes("amazon.co.uk")) return "GBP";
+    if (m.includes("amazon.de") || m.includes("amazon.fr") || m.includes("amazon.it") || m.includes("amazon.es")) return "EUR";
+    if (m.includes("amazon.com")) return "USD";
+    return cleanStr(fallbackCur) || (selectedMarketplace === "amazon.in" ? "INR" : "USD");
+  }
+
+  function sanitizeRow(r) {
+    const rawPrice = cleanStr(r.price).replace(/,/g, "");
+    const rawMrp = cleanStr(r.mrp).replace(/,/g, "");
+    const mp = cleanStr(r.marketplace) || selectedMarketplace;
+    const cur = inferCurrencyFromMarketplace(mp, r.currency);
+    const urlStr = cleanStr(r.url);
+    const asinMatch = urlStr.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i);
+    const asinVal = cleanStr(r.asin || (asinMatch ? asinMatch[1].toUpperCase() : "") || r.isbn10);
+    return {
+      isbn13: cleanStr(r.isbn13),
+      isbn10: cleanStr(r.isbn10),
+      title: cleanStr(r.title),
+      author: cleanStr(r.author),
+      publisher: cleanStr(r.publisher),
+      pub_date: cleanStr(r.pub_date),
+      binding: cleanBindingOnly(r.binding),
+      language: cleanStr(r.language),
+      sales_rank: String(r.sales_rank || "").replace(/[^0-9]/g, ""),
+      currency: cur,
+      price: rawPrice || extractPriceFromBindingText(r.binding),
+      pages: cleanStr(r.pages),
+      weight: cleanStr(r.weight),
+      marketplace: mp,
+      source: r.source ? cleanStr(r.source) : "",
+      work_date: r.work_date || "",
+      url: urlStr,
+      sequence_no: r.sequence_no ?? "",
+      search_source: cleanStr(r.search_source),
+      working_source: cleanStr(r.working_source),
+      asin: asinVal,
+      collection_url: cleanStr(r.collection_url),
+      collection_count: cleanStr(r.collection_count),
+      dimensions: cleanStr(r.dimensions),
+      shipper: cleanStr(r.shipper),
+      seller: cleanStr(r.seller),
+      priority: r.priority ?? "",
+      mrp: rawMrp,
+    };
+  }
+
+  function curUserId() {
+    try { return (JSON.parse(sessionStorage.getItem("wh_sess_v34") || "{}").id) || "anon"; } catch (e) { return "anon"; }
+  }
+  let currentJobId = localStorage.getItem("wh_job_id") || "";
+  function usZip() {
+    const v = (document.getElementById("usZip")?.value || "").trim();
+    return /^\d{5}$/.test(v) ? v : "10001";
+  }
+  function jobQs() { return `job_id=${encodeURIComponent(currentJobId)}&user_id=${encodeURIComponent(curUserId())}`; }
+
+  function startProgressPoll(baseCount) {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try {
+        const st = await fetchProgress(jobQs());
+        if (st.job_id && st.job_id !== currentJobId) { currentJobId = st.job_id; localStorage.setItem("wh_job_id", currentJobId); }
+        const part = st.book_total ? (st.done_books || 0) / st.book_total : 0;
+        const pct = st.total > 0 ? Math.min(100, Math.round(((st.completed + part) / st.total) * 100)) : 0;
+        document.getElementById("progressFill").style.width = `${pct}%`;
+        document.getElementById("progressPct").textContent = `${pct}% (${st.completed} / ${st.total})`;
+        document.getElementById("currentItemText").textContent = st.current_item || "None";
+        document.getElementById("progressText").textContent = st.status_msg || "";
+        const capBanner = document.getElementById("captchaAlertBanner");
+        if (capBanner) capBanner.classList.toggle("hidden", !st.captcha_paused);
+        const pp = document.getElementById("proxyPill");
+        if (pp) { pp.classList.toggle("hidden", !st.proxy); pp.textContent = "Proxy: " + (st.proxy || "—"); }
+        const sb = document.getElementById("stopJobBtn");
+        if (sb) sb.classList.toggle("hidden", !st.running);
+        renderFailedItems(st.failed_items);
+        if (st.rows && st.rows.length) {
+          extractedRows = dedupeRows([...extractedRows.slice(0, baseCount), ...st.rows]);
+          try { localStorage.setItem("book_rows_v33", JSON.stringify(extractedRows)); } catch (e) {}   // bahut badi list
+          renderResultsTable();
+        }
+        if (!st.running) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      } catch (e) {}
+    }, 1000);
+  }
+
+  async function triggerBackendExtract(mode, items, maxPages = 1, isResume = false) {
+    const ok = await checkHelper(false);
+    if (!ok) return alert("Local server offline hai! start.bat run karein.");
+    const baseCount = extractedRows.length;
+    // Link Working: kitne page (0 = All, -1 = source ka default)
+    const linkPages = document.getElementById("linkAllPages").checked ? 0
+      : parseInt(document.getElementById("linkPageCount").value) || parseInt(document.getElementById("uniLinkPages").value) || -1;
+    items.forEach(i => { if ((i.mode || mode) === "link") { i.max_pages = linkPages; i.skip_seen = document.getElementById("linkSkipSeen").checked; } });
+    sessionStorage.setItem("wh_last_req", JSON.stringify({ mode, items, maxPages }));
+    if (!isResume) sessionStorage.setItem("wh_full_req", JSON.stringify({ mode, items, maxPages }));
+    try {
+      const resp = await fetch(`${API_BASE}/extract/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          items,
+          marketplace: selectedMarketplace,
+          max_pages: maxPages,
+          headless: backgroundBrowserEnabled,
+          browser: selectedBrowser,
+          selected_fields: getSelectedFieldsList(),
+          turbo: !!document.getElementById("turboChk")?.checked,
+          http_first: !!document.getElementById("httpFirstChk")?.checked,
+          user_id: curUserId(),
+          us_zip: usZip(),
+        }),
+      });
+      if (!resp.ok) return alert((await resp.json()).detail || "Start failed");
+      const d = await resp.json();
+      currentJobId = d.job_id || ""; localStorage.setItem("wh_job_id", currentJobId);
+      startProgressPoll(baseCount);
+    } catch (e) {
+      alert("Connection error");
+    }
+  }
+
+  async function stopMyJob() {
+    if (!confirm("Apna chal raha job stop karna hai?")) return;
+    try { await fetch(`${API_BASE}/extract/stop?${jobQs()}`, { method: "POST" }); } catch (e) { alert("Server offline."); }
+  }
+
+  async function jobAction(action) {
+    try {
+      const d = await (await fetch(`${API_BASE}/extract/${action}?${jobQs()}`, { method: "POST" })).json();
+      if (!d.ok) alert(d.detail || "Nahi hua");
+    } catch (e) { alert("Server offline."); }
+  }
+  async function restartJob() {
+    const last = JSON.parse(sessionStorage.getItem("wh_full_req") || "null");
+    if (!last) return alert("Restart ke liye pehle koi job chalayein.");
+    if (!confirm("Job shuru se dobara chalana hai?")) return;
+    try { await fetch(`${API_BASE}/extract/stop?${jobQs()}`, { method: "POST" }); } catch (e) { return alert("Server offline."); }
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    await triggerBackendExtract(last.mode, last.items, last.maxPages);
+  }
+  async function serverOff() {
+    if (!confirm("Server band karna hai? Sab jobs ruk jayenge.")) return;
+    try {
+      const r = await fetch(`${API_BASE}/shutdown`, { method: "POST" });
+      alert(r.ok ? "Server band ho raha hai. Dobara chalane ke liye start.bat." : (await r.json()).detail);
+    } catch (e) { alert("Server pehle se band hai."); }
+  }
+
+  function addTaskRow() {
+    const copy = document.querySelector(".mxRow").cloneNode(true);
+    copy.querySelector(".mxInput").value = copy.querySelector(".mxFile").value = "";
+    document.getElementById("mxRows").appendChild(copy);
+  }
+  async function pdfItems(file) {
+    if (!file) return [];
+    const fd = new FormData();
+    fd.append("files", file); fd.append("text", ""); fd.append("source", file.name);
+    const r = await fetch(`${API_BASE}/universal/parse`, { method: "POST", body: fd });
+    if (!r.ok) { alert("PDF parse fail"); return []; }
+    const modes = { isbn: "isbn", link: "link", title: "title_author" };
+    return ((await r.json()).items || []).map(it => ({ mode: modes[it.kind], query: it.query, source: it.source || file.name }));
+  }
+  async function startMatrix() {
+    for (const row of document.querySelectorAll(".mxRow")) {
+      const val = c => row.querySelector(c).value;
+      const mode = val(".mxMode");
+      let items = val(".mxInput").split("\n").map(s => s.trim()).filter(Boolean)
+        .map(query => ({ mode, query, source: query, top_n: 5, max_pages: 1 }));
+      if (mode === "pdf") {
+        try { items = await pdfItems(row.querySelector(".mxFile").files[0]); } catch (e) { return alert("Server offline."); }
+      }
+      if (!items.length) continue;
+      try {
+        const resp = await fetch(`${API_BASE}/extract/start`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: mode === "pdf" ? "isbn" : mode, items, marketplace: val(".mxMarket"), browser: val(".mxBrowser"), headless: backgroundBrowserEnabled,
+            selected_fields: getSelectedFieldsList(), us_zip: usZip(), user_id: curUserId(), allow_parallel: true }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) { alert(d.detail || "Start failed"); continue; }
+        watchMatrixJob(d.job_id, `${mode} | ${val(".mxBrowser")} | ${val(".mxMarket")}`);
+      } catch (e) { return alert("Server offline."); }
+    }
+  }
+  function watchMatrixJob(id, label) {
+    const line = document.createElement("div"), text = document.createElement("span");
+    line.appendChild(text);
+    const qs = `job_id=${id}&user_id=${encodeURIComponent(curUserId())}`;
+    for (const [icon, action] of [["⏸", "pause"], ["▶", "resume"], ["⏹", "stop"]]) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn btn-sm"; b.textContent = icon;
+      b.onclick = () => fetch(`${API_BASE}/extract/${action}?${qs}`, { method: "POST" });
+      line.appendChild(b);
+    }
+    document.getElementById("mxStatus").appendChild(line);
+    const timer = setInterval(async () => {
+      try {
+        const st = await fetchProgress(qs);
+        text.textContent = `${label}: ${st.completed}/${st.total} • ${st.status_msg || ""} `;
+        if (st.rows && st.rows.length) {
+          extractedRows = dedupeRows([...extractedRows, ...st.rows]);
+          try { localStorage.setItem("book_rows_v33", JSON.stringify(extractedRows)); } catch (e) {}   // bahut badi list
+          renderResultsTable();
+        }
+        if (!st.running) clearInterval(timer);
+      } catch (e) {}
+    }, 2000);
+  }
+
+  // atka hua job band karke bache hue items se dobara start
+  async function refreshRestartJob() {
+    const last = JSON.parse(sessionStorage.getItem("wh_last_req") || "null");
+    if (!last) return location.reload();
+    try {
+      const st = await fetchProgress(jobQs());
+      const done = st.completed || 0;
+      if (!st.running && done >= last.items.length) return alert("Job poora ho chuka hai.");
+      if (st.running) await fetch(`${API_BASE}/extract/stop?${jobQs()}`, { method: "POST" });
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      const rest = last.items.slice(done);
+      if (rest.length && st.done_books) rest[0] = { ...rest[0], start_book: st.done_books + 1 };
+      // jo books ho chuki unke ASIN bhejo, taaki list dobara shuru se na chale
+      if (rest.length) {
+        const done_ids = extractedRows.map(r => ((r.url || "").match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/) || [])[1]).filter(Boolean);
+        rest[0] = { ...rest[0], skip_asins: [...new Set(done_ids)].join(",") };
+      }
+      await triggerBackendExtract(last.mode, rest, last.maxPages, true);
+    } catch (e) { alert("Server jawab nahi de raha. start.bat dobara chalayein."); }
+  }
+
+  // page reload / phone se wapas aane par chal raha job dobara dikhao
+  async function resumeJobPolling() {
+    try {
+      const st = await fetchProgress(jobQs());
+      if (st.running) startProgressPoll(extractedRows.length);
+    } catch (e) {}
+  }
+
+
+  /* ================= UNIVERSAL INPUT ================= */
+  let uniFiles = [];
+  let uniItems = [];
+  let uniDirty = false;
+  function uniToggle(btn) { btn.classList.toggle("on"); uniRenderPreview(); }
+  function uniAddFiles(fl) {
+    uniDirty = true;
+    uniFiles = uniFiles.concat(Array.from(fl || []));
+    document.getElementById("uniFiles").textContent = uniFiles.length ? "📎 " + uniFiles.map(f => f.name).join(" • ") : "";
+    uniParse();
+  }
+  function uniClear() {
+    uniFiles = []; uniItems = []; uniDirty = false;
+    document.getElementById("uniText").value = "";
+    document.getElementById("uniFileInput").value = "";
+    document.getElementById("uniFiles").textContent = "";
+    uniRenderPreview();
+  }
+  async function uniParse() {
+    const txt = document.getElementById("uniText").value;
+    if (!uniFiles.length && !txt.trim()) { uniItems = []; uniDirty = false; uniRenderPreview(); return false; }
+    const ok = await checkHelper(false);
+    if (!ok) { alert("Local server offline hai! start.bat run karein."); return false; }
+    const fd = new FormData();
+    uniFiles.forEach(f => fd.append("files", f));
+    fd.append("text", txt);
+    fd.append("source", cleanStr(document.getElementById("uniSource").value));
+    try {
+      const resp = await fetch(`${API_BASE}/universal/parse`, { method: "POST", body: fd });
+      if (!resp.ok) { alert((await resp.json()).detail || "Parse failed"); return false; }
+      const d = await resp.json();
+      uniItems = d.items || [];
+      uniDirty = false;
+      const errs = (d.files || []).filter(f => f.error).map(f => `${f.file}: ${f.error}`);
+      if (errs.length) alert(errs.join("\n"));
+      uniRenderPreview();
+      return true;
+    } catch (e) { alert("Parse error: " + e); return false; }
+  }
+  function uniOn(id) { return document.getElementById(id).classList.contains("on"); }
+  function onTitle_(v) { return !!v; }
+  function uniBuildItems() {
+    const topN = Math.max(1, Math.min(50, parseInt(document.getElementById("uniTopN").value || "5", 10)));
+    const pages = Math.max(1, Math.min(25, parseInt(document.getElementById("uniLinkPages").value || "1", 10)));
+    const out = [];
+    const onI = uniOn("wkIsbn"), onL = uniOn("wkLink"), onT = uniOn("wkTitle"), onTop = uniOn("wkTop");
+    for (const it of uniItems) {
+      // Har item jo bhi ON working handle kar sake us par chalega (ISBN kisi bhi section me use ho sakta hai)
+      if (it.kind === "isbn") {
+        if (onI) out.push({ mode: "isbn", query: it.query, source: it.source });
+      } else if (it.kind === "link") {
+        if (onL) out.push({ mode: "link", query: it.query, source: it.source, max_pages: pages });
+      } else if (it.kind === "title") {
+        if (onTop) out.push({ mode: "top_search", query: it.query, source: it.source, top_n: topN });
+        else if (onT) out.push({ mode: "title_author", query: it.query, source: it.source });
+      }
+    }
+    return out;
+  }
+  function uniRenderPreview() {
+    const c = { isbn: 0, link: 0, title: 0 };
+    uniItems.forEach(i => { c[i.kind] = (c[i.kind] || 0) + 1; });
+    const run = uniBuildItems();
+    document.getElementById("uniCountBadge").textContent = `${uniItems.length} Items`;
+    document.getElementById("uniPreview").innerHTML = uniItems.length
+      ? `Detect hua: <b>${c.isbn}</b> ISBN • <b>${c.link}</b> Link • <b>${c.title}</b> Title/Author &nbsp;→&nbsp; ON working ke hisaab se <b style="color:#34d399;">${run.length}</b> item chalenge`
+      : "Abhi koi data nahi.";
+    const wrap = document.getElementById("uniTableWrap");
+    wrap.classList.toggle("hidden", !uniItems.length);
+    document.getElementById("uniBody").innerHTML = uniItems.slice(0, 500).map((it, i) => `
+      <tr>
+        <td><select onchange="uniEdit(${i},'kind',this.value)" style="padding:4px;">
+          ${["isbn","link","title"].map(k => `<option value="${k}" ${it.kind === k ? "selected" : ""}>${k === "title" ? "Title/Author" : k.toUpperCase()}</option>`).join("")}
+        </select></td>
+        <td><input type="text" value="${escapeAttr(it.query)}" onchange="uniEdit(${i},'query',this.value)" style="padding:4px 6px;" /></td>
+        <td style="color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">${escapeAttr(it.source || "")}</td>
+        <td><button type="button" class="btn btn-danger btn-sm" title="Hatao" onclick="uniDelete(${i})">✕</button></td>
+      </tr>`).join("") + (uniItems.length > 500 ? `<tr><td colspan="4" style="color:var(--muted);">… pehle 500 dikh rahe hain (baaki bhi chalenge)</td></tr>` : "");
+  }
+  function escapeAttr(v) { return String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+  function uniEdit(i, field, val) {
+    if (!uniItems[i]) return;
+    uniItems[i][field] = field === "query" ? cleanStr(val) : val;
+    if (field === "kind") uniItems[i].title = undefined;
+    uniRenderPreview();
+  }
+  function uniDelete(i) { uniItems.splice(i, 1); uniRenderPreview(); }
+  async function uniRun() {
+    const txtNow = document.getElementById("uniText").value;
+    if (uniDirty || (!uniItems.length && (uniFiles.length || txtNow.trim()))) { if (!(await uniParse())) return; }
+    const items = uniBuildItems();
+    if (!items.length) return alert("Koi item nahi bacha — data check karein ya koi working ON karein.");
+    triggerBackendExtract("combined", items, parseInt(document.getElementById("uniLinkPages").value || "1", 10) || 1);
+  }
+  (function () {
+    const dz = document.getElementById("uniDrop");
+    if (!dz) return;
+    ["dragenter", "dragover"].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.remove("over"); }));
+    dz.addEventListener("drop", ev => uniAddFiles(ev.dataTransfer.files));
+    document.getElementById("uniText").addEventListener("input", () => { uniDirty = true; });
+    document.getElementById("uniText").addEventListener("change", uniParse);
+  })();
+
+
+  /* ================= FAILED ITEMS + RETRY ================= */
+  let lastFailedItems = [];
+  function renderFailedItems(list) {
+    lastFailedItems = Array.isArray(list) ? list : [];
+    const panel = document.getElementById("failedPanel");
+    if (!panel) return;
+    panel.classList.toggle("hidden", !lastFailedItems.length);
+    document.getElementById("failedCount").textContent = lastFailedItems.length;
+    document.getElementById("failedList").innerHTML = lastFailedItems.map(f =>
+      `<div style="padding:4px 0;border-bottom:1px solid var(--border);"><b>${escapeAttr(f.mode || "")}</b> — ${escapeAttr(f.query || "")} <span style="color:var(--muted);">(${escapeAttr(f.source || "")}) ${escapeAttr(f.reason || "")}</span></div>`).join("");
+  }
+  function retryFailedItems() {
+    if (!lastFailedItems.length) return;
+    const items = lastFailedItems.map(f => ({ mode: f.mode, query: f.query, source: f.source || "retry", top_n: f.top_n, max_pages: f.max_pages }));
+    triggerBackendExtract("combined", items, parseInt(document.getElementById("uniLinkPages")?.value || "1", 10) || 1);
+  }
+  function copyFailedItems() {
+    const txt = lastFailedItems.map(f => `${f.mode}\t${f.query}\t${f.source || ""}`).join("\n");
+    navigator.clipboard?.writeText(txt).then(() => alert("Failed list copy ho gayi."), () => alert(txt));
+  }
+
+
+  /* ==== CLOUD SYNC START ==== */
+  const CLOUD_LS = "wh_cloud_cfg_v1";
+  const CLOUD_COLLS = ["users", "boxes", "isbnchk", "packing", "rows", "stock"];   // small collections first
+  const CLOUD_PUSH_CHUNK = 1500;
+  const cloud = {
+    cfg: (() => { try { return JSON.parse(localStorage.getItem(CLOUD_LS) || "null") || {}; } catch (e) { return {}; } })(),
+    since: {}, known: {}, firstDone: {}, busy: false, timer: null, lastOk: 0, err: "", pushed: 0, pulled: 0
+  };
+  CLOUD_COLLS.forEach(n => { cloud.known[n] = new Map(); });
+
+  function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + ":" + str.length; }
+  function stableStr(v) {
+    if (v === null || typeof v !== "object") return JSON.stringify(v);
+    if (Array.isArray(v)) return "[" + v.map(stableStr).join(",") + "]";
+    return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stableStr(v[k])).join(",") + "}";
+  }
+  const _stockHashCache = new WeakMap();
+  function cloudHash(name, v) {
+    if (name === "stock" && v && typeof v === "object") { let h = _stockHashCache.get(v); if (!h) { h = fnv(stableStr(v)); _stockHashCache.set(v, h); } return h; }
+    return fnv(stableStr(v));
+  }
+
+  const CLOUD = {
+    users: {
+      snap() { const m = new Map(); for (const u of getUsers()) if (u && u.id) m.set(u.id, u); return m; },
+      apply(ch, first) {
+        const m = (first && ch.size) ? new Map() : new Map(getUsers().map(u => [u.id, u]));
+        for (const [id, r] of ch) { if (r.d) m.delete(id); else m.set(id, r.v); }
+        const list = Array.from(m.values());
+        if (!list.some(u => u.role === "ADMIN" && u.active)) return;   // never lock everyone out
+        saveUsers(list);
+      }
+    },
+    boxes: {
+      snap() { const m = new Map(); for (const r of checkedBoxesList) if (r && r.boxSeries && !m.has(r.boxSeries)) m.set(r.boxSeries, r); return m; },
+      apply(ch) {
+        for (const [id, r] of ch) {
+          const idx = checkedBoxesList.findIndex(x => x.boxSeries === id);
+          if (r.d) { if (idx >= 0) checkedBoxesList.splice(idx, 1); }
+          else if (idx >= 0) checkedBoxesList[idx] = r.v; else checkedBoxesList.unshift(r.v);
+        }
+        renderCheckedBoxesTable();
+      }
+    },
+    isbnchk: {
+      snap() { const m = new Map(); for (const r of isbnCheckList) if (r && r.code) m.set(r.code, r); return m; },
+      apply(ch) {
+        for (const [id, r] of ch) {
+          const idx = isbnCheckList.findIndex(x => x.code === id);
+          if (r.d) { if (idx >= 0) isbnCheckList.splice(idx, 1); }
+          else if (idx >= 0) isbnCheckList[idx] = r.v; else isbnCheckList.unshift(r.v);
+        }
+        renderIsbnCheck();
+      }
+    },
+    packing: {
+      snap() { return new Map(packingRowsBySeries); },
+      apply(ch) {
+        for (const [id, r] of ch) { if (r.d) packingRowsBySeries.delete(id); else packingRowsBySeries.set(id, r.v); }
+        let rc = 0; packingRowsBySeries.forEach(a => { rc += a.length; });
+        const b = document.getElementById("packingSheetBadge");
+        if (b) b.textContent = `${rc.toLocaleString()} Packing Rows (${packingRowsBySeries.size} Boxes)`;
+      }
+    },
+    rows: {
+      snap() { const m = new Map(); for (const r of extractedRows) { const k = rowDedupKey(r); if (k && k !== "||") m.set(k, r); } return m; },
+      apply(ch) {
+        const m = new Map(); for (const r of extractedRows) { const k = rowDedupKey(r); if (k && k !== "||") m.set(k, r); }
+        for (const [id, r] of ch) { if (r.d) m.delete(id); else m.set(id, r.v); }
+        extractedRows = Array.from(m.values());
+        try { localStorage.setItem("book_rows_v33", JSON.stringify(extractedRows)); } catch (e) {}
+        renderResultsTable();
+      }
+    },
+    stock: {
+      snap() { return stockMasterMap; },
+      apply(ch) {
+        for (const [id, r] of ch) { if (r.d) stockMasterMap.delete(id); else stockMasterMap.set(id, r.v); }
+        const b = document.getElementById("stockCountBadge");
+        if (b) b.textContent = `${stockMasterMap.size.toLocaleString()} Stock ISBNs`;
+      }
+    }
+  };
+
+  async function cloudCall(body) {
+    const r = await fetch(cloud.cfg.url, { method: "POST", body: JSON.stringify(Object.assign({ key: cloud.cfg.key, device: cloud.cfg.device || "device" }, body)), redirect: "follow" });
+    const t = await r.text();
+    let j; try { j = JSON.parse(t); } catch (e) { throw new Error("Script ne JSON nahi diya — URL sahi hai? Deploy 'Anyone' hai?"); }
+    if (!j.ok) throw new Error(j.error || "cloud error");
+    return j;
+  }
+
+  function cloudStatusText() {
+    if (!cloud.cfg.enabled) return "Cloud sync OFF";
+    if (cloud.err) return "⚠ " + cloud.err;
+    if (cloud.busy) return "syncing…";
+    return cloud.lastOk ? `synced ${new Date(cloud.lastOk).toLocaleTimeString()} (↑${cloud.pushed} ↓${cloud.pulled})` : "connecting…";
+  }
+  function cloudRenderStatus() {
+    const pill = document.getElementById("cloudPill");
+    if (pill) { pill.classList.toggle("hidden", !cloud.cfg.enabled); pill.textContent = "☁ " + (cloud.err ? "retrying" : (cloud.busy ? "syncing" : (cloud.lastOk ? "synced " + new Date(cloud.lastOk).toLocaleTimeString() : "—"))); pill.title = cloudStatusText(); }
+    const line = document.getElementById("cloudStatusLine"); if (line) line.textContent = "Status: " + cloudStatusText();
+    const ap = document.getElementById("cloudAdminPill"); if (ap) { ap.textContent = cloud.cfg.enabled ? (cloud.err ? "ERROR" : "ON") : "OFF"; ap.className = "pill " + (cloud.cfg.enabled && !cloud.err ? "pill-ok" : ""); }
+  }
+
+  async function cloudCycle(mode) {
+    const up = mode === "push";
+    const c = cloud;
+    if (!c.cfg.enabled || !c.cfg.url || !c.cfg.key || c.busy) return;
+    c.busy = true; cloudRenderStatus();
+    try {
+      for (let round = 0; round < 400; round++) {
+        const push = {}, staged = {}; let truncatedPush = false;
+        for (const name of CLOUD_COLLS) {
+          if (!up) break;             // never push before this collection was pulled once
+          const snap = CLOUD[name].snap(), known = c.known[name], out = {}, hs = {}; let n = 0;
+          for (const [id, v] of snap) {
+            const h = cloudHash(name, v);
+            if (known.get(id) !== h) { out[id] = { v }; hs[id] = h; if (++n >= CLOUD_PUSH_CHUNK) { truncatedPush = true; break; } }
+          }
+          if (n < CLOUD_PUSH_CHUNK) for (const id of known.keys()) if (!snap.has(id)) { out[id] = { d: 1 }; hs[id] = null; if (++n >= CLOUD_PUSH_CHUNK) { truncatedPush = true; break; } }
+          if (n) { push[name] = out; staged[name] = hs; }
+        }
+        const resp = await cloudCall({ since: c.since, push });
+        for (const name of Object.keys(push)) for (const id of Object.keys(push[name])) { if (staged[name][id] === null) c.known[name].delete(id); else c.known[name].set(id, staged[name][id]); c.pushed++; }
+        if (up) { if (!truncatedPush) break; continue; } // Push: cloud ka data yahan apply nahi hota
+        for (const name of CLOUD_COLLS) {
+          const raw = resp.changes && resp.changes[name];
+          const ch = new Map(raw ? Object.entries(raw) : []);
+          const first = !c.firstDone[name];
+          if (ch.size || first) {
+            if (ch.size) CLOUD[name].apply(ch, first);
+            for (const [id, r] of ch) { if (r.d) c.known[name].delete(id); else c.known[name].set(id, cloudHash(name, r.v)); }
+            c.pulled += ch.size;
+          }
+          if (resp.seq && resp.seq[name] !== undefined) c.since[name] = resp.seq[name];
+          if (!(resp.more && resp.more[name])) c.firstDone[name] = true;
+        }
+        const more = resp.more && Object.values(resp.more).some(Boolean);
+        if (!more && !truncatedPush) break;
+      }
+      c.lastOk = Date.now(); c.err = "";
+    } catch (e) { c.err = e.message || String(e); }
+    finally { c.busy = false; cloudRenderStatus(); }
+  }
+
+  function cloudStart() { cloudRenderStatus(); } // auto sync band: sirf Pull / Push button
+  function cloudPersist() { try { localStorage.setItem(CLOUD_LS, JSON.stringify(cloud.cfg)); } catch (e) {} }
+  function cloudFillForm() {
+    const g = id => document.getElementById(id); if (!g("cloudUrl")) return;
+    g("cloudUrl").value = cloud.cfg.url || ""; g("cloudKey").value = cloud.cfg.key || ""; g("cloudDevice").value = cloud.cfg.device || "";
+    g("cloudEnabled").checked = !!cloud.cfg.enabled; g("cloudInterval").value = cloud.cfg.interval || 7;
+    const box = g("cloudConnectBox"); if (box) box.classList.toggle("hidden", !!cloud.cfg.url);
+  }
+  function cloudSaveCfg() {
+    const g = id => document.getElementById(id);
+    const url = cleanStr(g("cloudUrl").value), key = g("cloudKey").value.trim();
+    if (g("cloudEnabled").checked && (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url) || !key)) return alert("Web app URL (…/exec) aur SECRET dono dalein.");
+    const urlChanged = url !== cloud.cfg.url || key !== cloud.cfg.key;
+    cloud.cfg = { url, key, device: cleanStr(g("cloudDevice").value) || "device", enabled: g("cloudEnabled").checked, interval: Math.min(10, Math.max(5, parseInt(g("cloudInterval").value || "7", 10) || 7)) };
+    if (urlChanged) { cloud.since = {}; cloud.firstDone = {}; CLOUD_COLLS.forEach(n => cloud.known[n].clear()); }
+    cloudPersist(); cloud.err = ""; cloudStart(); cloudFillForm();
+  }
+  async function cloudTest() {
+    const g = id => document.getElementById(id);
+    const saved = cloud.cfg; cloud.cfg = Object.assign({}, saved, { url: cleanStr(g("cloudUrl").value), key: g("cloudKey").value.trim() });
+    try { const r = await cloudCall({ action: "ping" }); alert("✅ Connected. Cloud records: " + JSON.stringify(r.seq)); }
+    catch (e) { alert("❌ " + e.message); }
+    finally { cloud.cfg = saved; }
+  }
+  async function cloudManual(mode) {
+    if (!cloud.cfg.enabled || !cloud.cfg.url) return alert("Admin → Cloud Sync me URL, SECRET dalein, Cloud ON karke Save karein.");
+    if (!confirm(mode === "push" ? "PUSH: is device ka data cloud par likha jayega. Aage badhein?" : "PULL: cloud ka data is device par likha jayega. Bina Push wala kaam badal sakta hai. Aage badhein?")) return;
+    await cloudCycle(mode);
+    alert(cloud.err ? "❌ " + cloud.err : "✅ " + mode.toUpperCase() + " ho gaya");
+  }
+  function cloudForceFull() {
+    if (!cloud.cfg.enabled) return alert("Pehle Auto Sync ON karein.");
+    if (!confirm("Is device ka sab data cloud par dobara bheja jayega (last-write-wins). Aage badhein?")) return;
+    CLOUD_COLLS.forEach(n => cloud.known[n].clear()); cloudCycle("push");
+  }
+  async function cloudResetRemote() {
+    if (!cloud.cfg.url) return alert("Pehle URL save karein.");
+    if (!confirm("Cloud ka SAARA data hat jayega (devices ka local data nahi). Pakka?")) return;
+    try { await cloudCall({ action: "reset" }); cloud.since = {}; alert("Cloud data clear. Kisi ek device par 'sab data dobara upload' dabayein."); }
+    catch (e) { alert("❌ " + e.message); }
+  }
+  async function cloudConnectFromLogin() {
+    const m = document.getElementById("loginCloudMsg"), url = cleanStr(document.getElementById("loginCloudUrl").value), key = document.getElementById("loginCloudKey").value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url) || !key) { m.textContent = "URL (…/exec) aur SECRET dalein."; return; }
+    cloud.cfg = { url, key, device: "device", enabled: true, interval: 7 }; cloud.since = {}; cloud.firstDone = {};
+    cloudPersist(); m.textContent = "Connect ho raha hai…"; await cloudCycle("pull");
+    m.textContent = cloud.err ? "❌ " + cloud.err : "✅ Connected — ab apne ID/password se login karein.";
+    cloudStart(); cloudFillForm();
+  }
+  async function refreshDiskLine() {
+    const el = document.getElementById("diskLine"); if (!el) return;
+    try { const d = await (await fetch(`${API_BASE}/maintenance/disk`)).json(); el.textContent = `bot profile: ${d.profiles_mb} MB`; } catch (e) { el.textContent = "local server offline"; }
+  }
+  async function cleanBrowserCache() {
+    try { const r = await fetch(`${API_BASE}/maintenance/clean-cache`, { method: "POST" }); const d = await r.json(); if (!r.ok) return alert(d.detail || "Failed"); alert(`✅ ${d.freed_mb} MB saaf hua. Ab profile: ${d.profiles_mb} MB`); refreshDiskLine(); }
+    catch (e) { alert("Local server offline hai."); }
+  }
+  /* ==== CLOUD SYNC END ==== */
+
+
+  /* ================= ADMIN: jobs / proxy / activity ================= */
+  let adminJobsTimer = null;
+  async function adminApi(path, opt = {}) {
+    const tok = (document.getElementById("admToken")?.value || localStorage.getItem("wh_admin_token") || "").trim();
+    const headers = { "Content-Type": "application/json", "X-User": curUserId(), ...(tok ? { "X-Admin-Token": tok } : {}), ...(opt.headers || {}) };
+    const r = await fetch(`${API_BASE}${path}`, { ...opt, headers });
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+    return d;
+  }
+  async function adminLoadSettings() {
+    try {
+      const t = document.getElementById("admToken"); if (t && !t.value) t.value = localStorage.getItem("wh_admin_token") || "";
+      const d = await adminApi("/admin/settings");
+      document.getElementById("admProxyOn").checked = !!d.proxy_enabled;
+      document.getElementById("admRotateEvery").value = d.rotate_every;
+      document.getElementById("admRotateFail").checked = !!d.rotate_on_fail;
+      document.getElementById("admMaxParallel").value = d.max_parallel;
+      document.getElementById("admMaxItems").value = d.max_items_per_job;
+      document.getElementById("admProxies").value = d.proxies || "";
+      document.getElementById("adminProxyPill").textContent = `${d.proxy_enabled ? "ON" : "OFF"} • ${d.proxy_count} proxy • ${d.max_parallel} parallel`;
+      document.getElementById("adminProxyPill").className = "pill " + (d.proxy_enabled ? "pill-ok" : "");
+    } catch (e) { document.getElementById("adminProxyPill").textContent = "⚠ " + e.message; }
+  }
+  async function adminSaveSettings() {
+    try {
+      localStorage.setItem("wh_admin_token", document.getElementById("admToken").value.trim());
+      await adminApi("/admin/settings", { method: "POST", body: JSON.stringify({
+        proxy_enabled: document.getElementById("admProxyOn").checked,
+        rotate_every: parseInt(document.getElementById("admRotateEvery").value || "0", 10),
+        rotate_on_fail: document.getElementById("admRotateFail").checked,
+        max_parallel: parseInt(document.getElementById("admMaxParallel").value || "1", 10),
+        max_items_per_job: parseInt(document.getElementById("admMaxItems").value || "0", 10),
+        proxies: document.getElementById("admProxies").value,
+      }) });
+      await adminLoadSettings();
+      document.getElementById("adminProxyResult").textContent = "✅ Saved.";
+    } catch (e) { alert("Save fail: " + e.message); }
+  }
+  async function adminTestProxies() {
+    const out = document.getElementById("adminProxyResult"); out.textContent = "Testing...";
+    try {
+      const d = await adminApi("/admin/proxy/test", { method: "POST" });
+      out.textContent = d.results.length ? d.results.map(r => r.ok ? `✅ ${r.proxy} → IP ${r.ip} (${r.ms} ms)` : `❌ ${r.proxy} → ${r.detail}`).join("\n") : "Proxy list khali hai (pehle Save karein).";
+    } catch (e) { out.textContent = "⚠ " + e.message; }
+  }
+  async function adminRefreshJobs() {
+    const tb = document.getElementById("adminJobsBody"); if (!tb) return;
+    try {
+      const d = await adminApi("/admin/jobs");
+      const run = d.jobs.filter(j => j.running).length, q = d.jobs.filter(j => j.queued).length;
+      document.getElementById("adminJobsPill").textContent = `${run} running • ${q} queued • limit ${d.max_parallel}`;
+      tb.innerHTML = d.jobs.length ? d.jobs.map(j => `<tr>
+        <td>${esc_(j.job_id)}</td><td><b>${esc_(j.user)}</b></td><td>${esc_(j.mode)}</td><td>${esc_(j.marketplace)}</td>
+        <td>${j.completed}/${j.total}</td><td>${j.rows}</td><td>${esc_(j.proxy || "direct")}</td>
+        <td>${j.captcha_paused ? "⏸ CAPTCHA " : ""}${j.queued ? "⏳ queue" : j.running ? "▶ running" : "✔ done"}<br><span style="font-size:11px;color:var(--muted);">${esc_(j.status)}</span></td>
+        <td><button class="btn btn-primary btn-sm" onclick="adminOpenJob('${j.job_id}')">👁 Open</button> ${j.running || j.queued ? `<button class="btn btn-danger btn-sm" onclick="adminStopJob('${j.job_id}')">Stop</button>` : ""}</td></tr>`).join("")
+        : `<tr><td colspan="9" style="color:var(--muted);">Koi job nahi.</td></tr>`;
+    } catch (e) { document.getElementById("adminJobsPill").textContent = "⚠ " + e.message; }
+  }
+  function adminOpenJob(id) {
+    currentJobId = id; localStorage.setItem("wh_job_id", id);
+    switchTab("extractorTab", document.querySelector(`.nav-tab[onclick*="extractorTab"]`));
+    startProgressPoll(extractedRows.length);
+  }
+  async function adminStopJob(id) { try { await adminApi(`/admin/jobs/${id}/stop`, { method: "POST" }); adminRefreshJobs(); } catch (e) { alert(e.message); } }
+  async function adminStopAll() { if (!confirm("Saare chal rahe/queued jobs stop karne hain?")) return; try { await adminApi("/admin/jobs/stop-all", { method: "POST" }); adminRefreshJobs(); } catch (e) { alert(e.message); } }
+  async function adminLoadActivity() {
+    try {
+      const d = await adminApi("/admin/activity?limit=200");
+      document.getElementById("adminActBody").innerHTML = d.rows.map(r => `<tr><td>${esc_(r.t)}</td><td>${esc_(r.user)}</td><td>${esc_(r.action)}</td><td>${esc_(r.detail)}</td></tr>`).join("") || `<tr><td colspan="4" style="color:var(--muted);">Abhi kuch nahi.</td></tr>`;
+    } catch (e) { document.getElementById("adminActBody").innerHTML = `<tr><td colspan="4">⚠ ${esc_(e.message)}</td></tr>`; }
+  }
+  async function adminClearActivity() { if (!confirm("Activity log clear karna hai?")) return; try { await adminApi("/admin/activity", { method: "DELETE" }); adminLoadActivity(); } catch (e) { alert(e.message); } }
+  function adminTabOpened() {
+    adminLoadSettings(); adminRefreshJobs(); adminLoadActivity();
+    if (adminJobsTimer) clearInterval(adminJobsTimer);
+    adminJobsTimer = setInterval(() => { if (!document.getElementById("adminTab").classList.contains("hidden") && !document.hidden) adminRefreshJobs(); else if (document.getElementById("adminTab").classList.contains("hidden")) { clearInterval(adminJobsTimer); adminJobsTimer = null; } }, 3000);
+  }
+
+  async function confirmCaptchaResume() {
+    try {
+      await fetch(`${API_BASE}/extract/resume-captcha?${jobQs()}`, { method: "POST" });
+      const capBanner = document.getElementById("captchaAlertBanner");
+      if (capBanner) capBanner.classList.add("hidden");
+      document.getElementById("progressText").textContent = "✅ OK confirmed — resuming working...";
+    } catch (e) {
+      alert("Server connection error while resuming.");
+    }
+  }
+
+  function runIsbnWorking() {
+    const src = cleanStr(document.getElementById("isbnSourceInput").value);
+    const isbns = getIsbnList();
+    if (!isbns.length) return alert("ISBNs paste karein.");
+    triggerBackendExtract("isbn", isbns.map(q => ({ mode: "isbn", query: q, source: src })), 1);
+  }
+
+  let LINK_SOURCES = [];
+  async function loadLinkSources() {
+    try { LINK_SOURCES = await (await fetch(`${API_BASE}/link-sources`)).json(); } catch (e) { return setTimeout(loadLinkSources, 3000); }
+    const sel = document.getElementById("linkSourceSelect");
+    LINK_SOURCES.forEach((s, i) => sel.add(new Option(`${i + 1}. ${s.name} (${s.pages} page)`, i)));
+    renderLinkDaily();
+    setInterval(refreshLinkDaily, 15000);
+  }
+  async function refreshLinkDaily() {
+    try { LINK_SOURCES = await (await fetch(`${API_BASE}/link-sources`)).json(); renderLinkDaily(); } catch (e) {}
+  }
+  async function markLink(name, date) {
+    try {
+      const r = await fetch(`${API_BASE}/link-sources/mark`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, date }) });
+      if (!r.ok) return alert("Status save nahi hua. Server restart karke dobara try karein.");
+      await refreshLinkDaily();
+    } catch (e) { alert("Local server offline hai."); }
+  }
+  function renderLinkDaily() {
+    const pick = document.getElementById("linkMarkDate");
+    if (!pick.value) pick.value = new Date().toLocaleDateString("en-CA");
+    const today = new Date().toLocaleDateString("en-CA");
+    const done = LINK_SOURCES.filter(s => s.last_run === today).length;
+    // Aaj ke pending: sabse purane (ya kabhi run nahi hue) pehle
+    const next = LINK_SOURCES.filter(s => s.last_run !== today)
+      .sort((a, b) => (a.last_run || "").localeCompare(b.last_run || ""))
+      .slice(0, Math.max(0, 3 - done));
+    const box = document.getElementById("linkDaily");
+    box.innerHTML = "";
+    const head = document.createElement("b");
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const kal = LINK_SOURCES.filter(s => s.last_run === y.toLocaleDateString("en-CA")).length;
+    head.textContent = `Aaj: ${done} done • Kal: ${kal} done`;
+    box.append(head);
+    LINK_SOURCES.forEach((s, i) => {
+      const isDone = s.last_run === today, isNext = next.includes(s);
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:6px 8px;margin-top:4px;border-radius:6px;cursor:pointer;border:1px solid #8884;";
+      const last = s.last_run ? s.last_run.split("-").reverse().join("-") : "kabhi nahi";
+      const a = document.createElement("span"), b = document.createElement("span");
+      a.textContent = `${i + 1}. ${s.name}`;
+      b.textContent = last;
+      const mk = document.createElement("button"), rm = document.createElement("button");
+      mk.type = rm.type = "button"; mk.className = rm.className = "btn btn-sm";
+      mk.textContent = "✔"; mk.title = "Chuni hui date par Done mark karein";
+      rm.textContent = "✖"; rm.title = "Status hatayein";
+      mk.onclick = e => { e.stopPropagation(); markLink(s.name, pick.value); };
+      rm.onclick = e => { e.stopPropagation(); if (confirm(`${s.name}: status hatana hai?`)) markLink(s.name, ""); };
+      a.style.flex = "1";
+      row.style.alignItems = "center";
+      row.append(a, b, mk, rm);
+      row.onclick = () => { document.getElementById("linkSourceSelect").value = i; pickLinkSource(); };
+      box.append(row);
+    });
+  }
+  function pickLinkSource() {
+    const s = LINK_SOURCES[document.getElementById("linkSourceSelect").value];
+    document.getElementById("linkTextarea").value = s ? s.url : "";
+    document.getElementById("linkSourceInput").value = s ? s.name : "";
+    document.getElementById("linkPageCountInput").value = s ? s.pages : 1;
+    document.getElementById("linkSourceInfo").textContent = s ? `${s.pages} page • ${s.url}` : "List se source chunein, phir Run dabayein.";
+    updateAllCounters();
+  }
+  window.addEventListener("load", loadLinkSources);
+
+  function runLinkWorking() {
+    const src = cleanStr(document.getElementById("linkSourceInput").value);
+    const maxPages = parseInt(document.getElementById("linkPageCountInput").value || "1", 10) || 1;
+    const links = getLinkList();
+    if (!links.length) return alert("Dropdown se source chunein.");
+    triggerBackendExtract("link", links.map(q => ({ mode: "link", query: q, source: src, max_pages: maxPages })), maxPages);
+  }
+
+  function runTitleAuthorWorking() {
+    const src = cleanStr(document.getElementById("taSourceInput").value);
+    const pairs = getAlignedTitleAuthorPairs();
+    if (!pairs.length) return alert("Title column mein book titles paste karein.");
+    triggerBackendExtract("title_author", pairs.map(x => ({ mode: "title_author", query: `${x.title} ${x.author}`.trim(), source: src })), 1);
+  }
+
+  function runTopSearchWorking() {
+    const src = cleanStr(document.getElementById("topSearchSourceInput").value);
+    const topN = Math.max(1, Math.min(50, parseInt(document.getElementById("topSearchLimit").value || "5", 10)));
+    const lines = document.getElementById("topSearchTextarea").value.split(/\r?\n/).map(cleanStr).filter(Boolean);
+    if (!lines.length) return alert("Titles, ISBNs, ya Amazon Links paste karein.");
+    triggerBackendExtract(
+      "top_search",
+      lines.map(q => ({ mode: "top_search", query: q, source: src, top_n: topN })),
+      1
+    );
+  }
+
+  function runCombinedExtraction() {
+    const linkSrc = cleanStr(document.getElementById("linkSourceInput").value);
+    const isbnSrc = cleanStr(document.getElementById("isbnSourceInput").value);
+    const taSrc = cleanStr(document.getElementById("taSourceInput").value);
+    const maxPages = parseInt(document.getElementById("linkPageCountInput").value || "1", 10) || 1;
+    const combinedItems = [
+      ...getLinkList().map(q => ({ mode: "link", query: q, source: linkSrc, max_pages: maxPages })),
+      ...getIsbnList().map(q => ({ mode: "isbn", query: q, source: isbnSrc })),
+      ...getAlignedTitleAuthorPairs().map(x => ({ mode: "title_author", query: `${x.title} ${x.author}`.trim(), source: taSrc })),
+    ];
+    if (!combinedItems.length) return alert("Kisi bhi section mein data paste karein pehle.");
+    triggerBackendExtract("combined", combinedItems, maxPages);
+  }
+
+  async function processPdfToTitleAuthor(autoRunAfter) {
+    const fileInp = document.getElementById("pdfFileInput");
+    if (!fileInp.files || !fileInp.files.length) return alert("PDF select karein.");
+    const ok = await checkHelper(false);
+    if (!ok) return alert("Local server offline hai!");
+    const fd = new FormData();
+    fd.append("file", fileInp.files[0]);
+    const data = await (await fetch(`${API_BASE}/pdf/extract-entries`, { method: "POST", body: fd })).json();
+    if (!data.entries || !data.entries.length) return alert("PDF se Title/Author nahi mila.");
+    const pdfSrc = cleanStr(document.getElementById("pdfSourceInput").value);
+    if (pdfSrc) document.getElementById("taSourceInput").value = pdfSrc;
+    document.getElementById("taTitlesCol").value = data.entries.map(e => cleanStr(e.title)).join("\n");
+    document.getElementById("taAuthorsCol").value = data.entries.map(e => cleanStr(e.author)).join("\n");
+    updateAllCounters();
+    document.getElementById("pdfStatusBadge").textContent = `✅ ${data.entries.length} Ready`;
+    if (autoRunAfter) runTitleAuthorWorking();
+  }
+
+  async function downloadPdfDetailedExcel() {
+    const fileInp = document.getElementById("pdfFileInput");
+    if (!fileInp.files || !fileInp.files.length) return alert("PDF select karein.");
+    const ok = await checkHelper(false);
+    if (!ok) return alert("Local server offline hai!");
+    const fd = new FormData();
+    fd.append("file", fileInp.files[0]);
+    const resp = await fetch(`${API_BASE}/pdf/extract-table-xlsx`, { method: "POST", body: fd });
+    if (!resp.ok) return alert("PDF Excel conversion failed.");
+    const blob = await resp.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `PDF_Table_${todayStr()}.xlsx`;
+    a.click();
+  }
+
+  let COLUMNS_CONFIG = [
+    { key: "source", label: "Vendor Name", enabled: true },
+    { key: "work_date", label: "Working Date Effective", enabled: true },
+    { key: "isbn13", label: "ISBN", enabled: true },
+    { key: "title", label: "Title", enabled: true },
+    { key: "currency", label: "Currency", enabled: true },
+    { key: "price", label: "List Price", enabled: true },
+    { key: "author", label: "Author", enabled: true },
+    { key: "publisher", label: "Publisher", enabled: true },
+    { key: "binding", label: "BINDING", enabled: true },
+    { key: "language", label: "LANGUAGE", enabled: true },
+    { key: "pub_date", label: "PUB DATE", enabled: true },
+    { key: "weight", label: "Weight", enabled: true },
+    { key: "mrp", label: "MRP", enabled: true },
+    { key: "sales_rank", label: "Sales Rank", enabled: true },
+    { key: "priority", label: "Priority", enabled: true },
+    { key: "sequence_no", label: "sequence No", enabled: true },
+    { key: "search_source", label: "search Source", enabled: true },
+    { key: "working_source", label: "Working Source", enabled: true },
+    { key: "isbn10", label: "ISBN-10 / ASIN", enabled: true },
+    { key: "pages", label: "Pages", enabled: true },
+    { key: "marketplace", label: "Site", enabled: true },
+    { key: "url", label: "Product URL", enabled: true },
+    { key: "asin", label: "ASIN", enabled: true },
+    { key: "collection_url", label: "Collection URL", enabled: true },
+    { key: "collection_count", label: "Collection Count", enabled: true },
+    { key: "dimensions", label: "Dimensions", enabled: true },
+    { key: "shipper", label: "Shipper", enabled: true },
+    { key: "seller", label: "Seller", enabled: true },
+  ];
+  setTimeout(() => { loadColumns(); renderResultsTable(); }, 0);   // saved order lagao
+  let pendingExportFormat = null;
+
+  function visibleRows() {
+    const want = document.getElementById("wsFilter").value;
+    return want ? extractedRows.filter(r => r.working_source === want) : extractedRows;
+  }
+  const ROW_CACHE = {};
+  async function fetchProgress(qs) {
+    const c = ROW_CACHE[qs] || (ROW_CACHE[qs] = { id: null, rows: [] });
+    const get = async n => (await fetch(`${API_BASE}/extract/progress?${qs}&since=${n}`)).json();
+    let st = await get(c.rows.length);
+    if (st.job_id !== c.id || !st.running) st = await get(0);   // naya job ya khatam: poori list
+    c.id = st.job_id;
+    c.rows = c.rows.slice(0, st.rows_from || 0).concat(st.rows || []);
+    const today = new Date().toLocaleDateString("en-GB").replace(/\//g, "-");
+    c.rows.forEach(r => { r.work_date = r.work_date || today; });
+    st.rows = c.rows;
+    return st;
+  }
+  let rowLimit = 200, rowObserver = null;
+
+  function renderResultsTable() {
+    const sel = document.getElementById("wsFilter"), cur = sel.value;
+    const list = [...new Set(extractedRows.map(r => r.working_source).filter(Boolean))];
+    sel.replaceChildren(new Option("All working sources", ""), ...list.map(v => new Option(v, v)));
+    sel.value = list.includes(cur) ? cur : "";
+    const activeCols = COLUMNS_CONFIG.filter(c => c.enabled);
+    document.getElementById("resultsHead").innerHTML = activeCols.map(c => `<th>${c.label}</th>`).join("");
+    extractedRows = dedupeRows(extractedRows);
+    document.getElementById("resultsBody").innerHTML = visibleRows().slice(0, rowLimit).map(raw => {
+      const r = sanitizeRow(raw);
+      return `<tr>${activeCols.map(c => {
+        const val = r[c.key] ?? "";
+        if (c.key === "collection_count" && val && r.collection_url && /^https?:\/\//i.test(r.collection_url)) {
+          const safeHref = r.collection_url.replace(/"/g, "&quot;");
+          return `<td><a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:underline;">${val}</a></td>`;
+        }
+        if ((c.key === "url" || c.key === "collection_url") && val && /^https?:\/\//i.test(val)) {
+          const safeHref = val.replace(/"/g, "&quot;");
+          return `<td><a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:underline;">Open Link</a></td>`;
+        }
+        return `<td>${val}</td>`;
+      }).join("")}</tr>`;
+    }).join("");
+    document.getElementById("rowCountBadge").textContent = `Extracted Rows: ${extractedRows.length}`;
+    // neeche pahunchne par agli 200 rows
+    if (rowObserver) rowObserver.disconnect();
+    const last = document.getElementById("resultsBody").lastElementChild;
+    if (last && visibleRows().length > rowLimit) {
+      rowObserver = new IntersectionObserver(e => { if (e[0].isIntersecting) { rowLimit += 200; renderResultsTable(); } });
+      rowObserver.observe(last);
+    }
+  }
+
+  // column ka order aur tick yaad rakho (agli baar bhi wahi)
+  function saveColumns() {
+    try { localStorage.setItem("book_columns_v2", JSON.stringify(COLUMNS_CONFIG.map(c => [c.key, c.enabled]))); } catch (e) {}
+  }
+  function loadColumns() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("book_columns_v2") || "[]");
+      const pos = new Map(saved.map(([k], i) => [k, i])), on = new Map(saved);
+      COLUMNS_CONFIG.sort((a, b) => (pos.has(a.key) ? pos.get(a.key) : 999) - (pos.has(b.key) ? pos.get(b.key) : 999));
+      COLUMNS_CONFIG.forEach(c => { if (on.has(c.key)) c.enabled = on.get(c.key); });
+    } catch (e) {}
+  }
+
+  function renderColumnArrangeList() {
+    document.getElementById("colArrangeList").innerHTML = COLUMNS_CONFIG.map((col, idx) => `
+      <div class="col-arrange-item">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
+          <input type="checkbox" style="width:auto;" ${col.enabled ? "checked" : ""} onchange="COLUMNS_CONFIG[${idx}].enabled=this.checked;saveColumns();renderResultsTable()" />
+          <span>${idx + 1}. ${col.label}</span>
+        </label>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-secondary btn-sm" ${idx === 0 ? "disabled" : ""} onclick="moveCol(${idx}, -1)">▲</button>
+          <button class="btn btn-secondary btn-sm" ${idx === COLUMNS_CONFIG.length - 1 ? "disabled" : ""} onclick="moveCol(${idx}, 1)">▼</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function moveCol(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= COLUMNS_CONFIG.length) return;
+    [COLUMNS_CONFIG[idx], COLUMNS_CONFIG[target]] = [COLUMNS_CONFIG[target], COLUMNS_CONFIG[idx]];
+    saveColumns();
+    renderColumnArrangeList();
+    renderResultsTable();
+  }
+
+  function openColumnModal() {
+    pendingExportFormat = null;
+    document.getElementById("modalExportBtn").classList.add("hidden");
+    renderColumnArrangeList();
+    document.getElementById("columnModal").classList.remove("hidden");
+  }
+
+  function openColumnModalAndExport(fmt) {
+    if (!extractedRows.length) return alert("Export karne ke liye data nahi hai.");
+    pendingExportFormat = fmt;
+    document.getElementById("modalExportBtn").classList.remove("hidden");
+    renderColumnArrangeList();
+    document.getElementById("columnModal").classList.remove("hidden");
+  }
+
+  function closeColumnModal() {
+    document.getElementById("columnModal").classList.add("hidden");
+  }
+
+  function confirmArrangedExport() {
+    const fmt = pendingExportFormat || "xlsx";
+    closeColumnModal();
+    const activeCols = COLUMNS_CONFIG.filter(c => c.enabled);
+    const matrix = [
+      activeCols.map(c => c.label),
+      ...visibleRows().map(raw => {
+        const r = sanitizeRow(raw);
+        return activeCols.map(c => r[c.key] ?? "");
+      })
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(matrix);
+    if (fmt === "csv") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([XLSX.utils.sheet_to_csv(ws)], { type: "text/csv;charset=utf-8;" }));
+      a.download = expName("csv");
+      a.click();
+    } else {
+      // Attach real clickable Excel hyperlinks for url, collection_url, and collection_count
+      extractedRows.forEach((raw, rIdx) => {
+        const r = sanitizeRow(raw);
+        activeCols.forEach((c, cIdx) => {
+          const addr = XLSX.utils.encode_cell({ r: rIdx + 1, c: cIdx });
+          if ((c.key === "url" || c.key === "collection_url") && r[c.key] && /^https?:\/\//i.test(r[c.key])) {
+            ws[addr] = { t: "s", v: r[c.key], l: { Target: r[c.key], Tooltip: r[c.key] } };
+          } else if (c.key === "collection_count" && r.collection_count && r.collection_url && /^https?:\/\//i.test(r.collection_url)) {
+            ws[addr] = { t: "s", v: r.collection_count, l: { Target: r.collection_url, Tooltip: r.collection_url } };
+          }
+        });
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Extracted_Books");
+      XLSX.writeFile(wb, expName("xlsx"));
+    }
+  }
+
+  async function resumeCheckpoint() {
+    try {
+      const d = await (await fetch(`${API_BASE}/checkpoint?user=${encodeURIComponent(curUserId())}`)).json();
+      if (d.rows && d.rows.length) {
+        extractedRows = dedupeRows(d.rows);
+        localStorage.setItem("book_rows_v33", JSON.stringify(extractedRows));
+        renderResultsTable();
+      }
+    } catch (e) {}
+  }
+
+  async function resetAllRecords() {
+    extractedRows = [];
+    localStorage.removeItem("book_rows_v33");
+    renderResultsTable();
+    try { await fetch(`${API_BASE}/checkpoint?user=${encodeURIComponent(curUserId())}`, { method: "DELETE" }); } catch (e) {}
+  }
+
+    let stockMap = {};
+  let scanOk = 0, scanReject = 0;
+
+  const stockMasterMap = new Map();
+  const packingRowsBySeries = new Map();
+  const checkedBoxesList = [];
+  const boxRecentScans = new Map();
+  const BOX_SCAN_COOLDOWN_MS = 3000;
+  const isbnCheckList = [];
+  let activeBox = null;
+  let scannedInActiveBox = [];
+  let boxCamStream = null;
+  let boxCamRaf = null;
+  let boxTorchState = false;
+  let lastStockSyncVer = 0;
+  let lastPackingSyncVer = 0;
+
+  function cleanCodeToken(v) {
+    return String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  }
+
+  function isValidFullBookCode(raw) {
+    const tok = cleanCodeToken(raw);
+    if (/^(?:978|979)\d{10}$/.test(tok)) return tok;
+    if (/^\d{9}[\dX]$/.test(tok)) return tok;
+    if (/^X00[A-Z0-9]{7}$/.test(tok)) return tok;
+    return "";
+  }
+
+  function splitDelimitedLine(line) {
+    return line.includes("\t") ? line.split("\t") : line.split(",");
+  }
+
+  function parseStockText(rawText) {
+    const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let count = 0;
+    for (const ln of lines) {
+      const cols = splitDelimitedLine(ln);
+      const code = isValidFullBookCode(cols[0]);
+      if (!code) continue;
+      const wh02 = Number(String(cols[6] ?? "0").replace(/[^0-9.-]/g, "")) || 0;
+      const wh03 = Number(String(cols[7] ?? "0").replace(/[^0-9.-]/g, "")) || 0;
+      const totStr = String(cols[8] ?? "").replace(/[^0-9.-]/g, "");
+      const totalStock = totStr !== "" ? (Number(totStr) || 0) : (wh02 + wh03);
+      stockMasterMap.set(code, {
+        isbn: code,
+        location: cleanStr(cols[1] ?? ""),
+        restriction: cleanStr(cols[2] ?? ""),
+        title: cleanStr(cols[3] ?? ""),
+        author: cleanStr(cols[4] ?? ""),
+        publisher: cleanStr(cols[5] ?? ""),
+        wh02,
+        wh03,
+        totalStock
+      });
+      count++;
+    }
+    const badge = document.getElementById("stockCountBadge");
+    if (badge) badge.textContent = `${stockMasterMap.size.toLocaleString()} Stock ISBNs`;
+    const st = document.getElementById("fileUploadStatus");
+    if (st) st.textContent = `Stock Master loaded: ${count.toLocaleString()} valid ISBN rows.`;
+  }
+
+  function parsePackingText(rawText) {
+    const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    packingRowsBySeries.clear();
+    let rowCount = 0;
+    let labelCol = lines.length ? splitDelimitedLine(lines[0]).findIndex(h => /label\s*change/i.test(h)) : -1;
+    if (labelCol < 0) labelCol = 26;   // Column Z ke baad = AA
+    for (const ln of lines) {
+      const cols = splitDelimitedLine(ln);
+      const series = cleanStr(cols[3] ?? "").toUpperCase();
+      const scanCode = cleanCodeToken(cols[4] ?? "");
+      if (!series || !scanCode || /^BOX\s*SERIES$/i.test(series)) continue;
+      const record = {
+        date: cleanStr(cols[0] ?? ""),
+        packingPerson: cleanStr(cols[1] ?? ""),
+        boxNo: cleanStr(cols[2] ?? ""),
+        boxSeries: series,
+        scanIsbn: scanCode,
+        qty: Number(String(cols[5] ?? "0").replace(/[^0-9.-]/g, "")) || 0,
+        weight: cleanStr(cols[6] ?? ""),
+        location: cleanStr(cols[9] ?? ""),
+        fnskuTitle: cleanStr(cols[12] ?? ""),
+        caseQty: Math.max(1, Number(String(cols[19] ?? cols[5] ?? "1").replace(/[^0-9.-]/g, "")) || 1),
+        colZNote: cleanStr(cols[25] ?? ""),
+        labelCode: cleanCodeToken(cols[labelCol] ?? "")
+      };
+      if (!packingRowsBySeries.has(series)) packingRowsBySeries.set(series, []);
+      packingRowsBySeries.get(series).push(record);
+      rowCount++;
+    }
+    const badge = document.getElementById("packingSheetBadge");
+    if (badge) badge.textContent = `${rowCount.toLocaleString()} Packing Rows (${packingRowsBySeries.size} Boxes)`;
+    const st = document.getElementById("fileUploadStatus");
+    if (st) st.textContent = `Packing sheet loaded: ${rowCount.toLocaleString()} rows across ${packingRowsBySeries.size} box series.`;
+  }
+
+  async function postLargeFileToServer(file) {
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const res = await fetch(`${API_BASE}/files/large-upload`, { method: "POST", body: fd });
+      if (res.ok) {
+        const info = await res.json();
+        const st = document.getElementById("fileUploadStatus");
+        if (st) st.textContent = `Uploaded ${info.filename} (${info.size_mb} MB, ${info.row_count} rows).`;
+      }
+    } catch (_) {}
+  }
+
+  function readSpreadsheetOrText(file, onLoadedText) {
+    const name = (file && file.name ? file.name : "").toLowerCase();
+    const isExcel = name.endsWith(".xlsx") || name.endsWith(".xls");
+    if (isExcel && typeof XLSX !== "undefined") {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const firstSheet = wb.SheetNames && wb.SheetNames[0];
+          const csvText = firstSheet ? XLSX.utils.sheet_to_csv(wb.Sheets[firstSheet], { FS: "\t" }) : "";
+          onLoadedText(csvText);
+        } catch (err) {
+          alert("Excel file read error: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => onLoadedText(reader.result || "");
+    reader.readAsText(file);
+  }
+
+  function onStockFileSelected(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    postLargeFileToServer(file);
+    readSpreadsheetOrText(file, (txt) => parseStockText(txt));
+  }
+
+  function onPackingFileSelected(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    postLargeFileToServer(file);
+    readSpreadsheetOrText(file, (txt) => parsePackingText(txt));
+  }
+
+  function clearWarehouseMasterData() {
+    stockMasterMap.clear();
+    packingRowsBySeries.clear();
+    const sBadge = document.getElementById("stockCountBadge");
+    const pBadge = document.getElementById("packingSheetBadge");
+    if (sBadge) sBadge.textContent = "0 Stock ISBNs";
+    if (pBadge) pBadge.textContent = "0 Packing Rows";
+    const st = document.getElementById("fileUploadStatus");
+    if (st) st.textContent = "Stock Master & Packing Sheet cleared.";
+  }
+
+  let _audioCtx = null;
+  function scanFeedback(kind) {   // kind: ok | warn | bad
+    try {
+      if (document.getElementById("scanSoundChk")?.checked) {
+        _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = _audioCtx.createOscillator(), g = _audioCtx.createGain();
+        o.type = "square";
+        o.frequency.value = kind === "ok" ? 1800 : kind === "warn" ? 900 : 380;
+        g.gain.value = 0.15;
+        o.connect(g); g.connect(_audioCtx.destination);
+        const dur = kind === "ok" ? 0.12 : 0.35;
+        o.start(); o.stop(_audioCtx.currentTime + dur);
+      }
+    } catch (_) {}
+    try {
+      if (document.getElementById("scanVibChk")?.checked && navigator.vibrate)
+        navigator.vibrate(kind === "ok" ? 80 : [120, 60, 120, 60, 200]);
+    } catch (_) {}
+  }
+  function esc_(v) { return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function scanTargetChanged() {
+    const t = document.getElementById("scanTarget").value;
+    const hud = document.getElementById("boxCamHud");
+    if (hud) hud.textContent = t === "isbn" ? "ISBN Check" : "QC Box";
+  }
+  function onCamCode(code) {
+    const t = document.getElementById("scanTarget")?.value || "qc";
+    if (t === "isbn") handleIsbnCheckScan(code, true); else handleBoxLabelScan(code);
+  }
+  function boxCamSetZoom(dir) {
+    try {
+      const tr = boxCamStream && boxCamStream.getVideoTracks()[0];
+      const z = tr && tr.getCapabilities && tr.getCapabilities().zoom;
+      if (!z) return;
+      const cur = (tr.getSettings().zoom || z.min);
+      const step = (z.max - z.min) / 6 || 0.5;
+      tr.applyConstraints({ advanced: [{ zoom: Math.max(z.min, Math.min(z.max, cur + dir * step)) }] });
+    } catch (_) {}
+  }
+
+  // ---------- ISBN Stock Check (add packing) ----------
+  function isbn10to13(i10) {
+    const b = "978" + i10.slice(0, 9); let sum = 0;
+    for (let i = 0; i < 12; i++) sum += (+b[i]) * (i % 2 ? 3 : 1);
+    return b + ((10 - sum % 10) % 10);
+  }
+  function isbn13to10(i13) {
+    if (!i13.startsWith("978")) return "";
+    const b = i13.slice(3, 12); let sum = 0;
+    for (let i = 0; i < 9; i++) sum += (+b[i]) * (10 - i);
+    const c = (11 - sum % 11) % 11;
+    return b + (c === 10 ? "X" : String(c));
+  }
+  function stockLookup(code) {
+    if (stockMasterMap.has(code)) return stockMasterMap.get(code);
+    let alt = "";
+    if (code.length === 10) alt = isbn10to13(code); else if (code.length === 13) alt = isbn13to10(code);
+    return alt && stockMasterMap.has(alt) ? stockMasterMap.get(alt) : null;
+  }
+  const isbnChkRecent = new Map();
+  function handleIsbnCheckScan(rawVal, fromCam) {
+    const inp = document.getElementById("isbnChkInput");
+    if (inp && !fromCam) inp.value = "";
+    const msg = document.getElementById("isbnChkMsg");
+    let code = isValidFullBookCode(rawVal);
+    if (!code) { if (msg) msg.textContent = "Incomplete/galat code ignore kiya. Poora ISBN ya FNSKU daalein."; if (!fromCam) scanFeedback("bad"); return; }
+    const now = Date.now();
+    if (now - (isbnChkRecent.get(code) || 0) < 1500) return;   // camera frame debounce only
+    isbnChkRecent.set(code, now);
+    const stHit = stockLookup(code);
+    if (stHit) { const k = (stockMasterMap.has(code) ? code : (code.length === 10 ? isbn10to13(code) : isbn13to10(code))); if (k) code = k; }   // 10/13 ek hi record
+    let rec = isbnCheckList.find(r => r.code === code);
+    if (rec) {
+      rec.scanCount += 1; rec.lastAt = now;
+      scanFeedback("warn");
+      if (msg) msg.innerHTML = `<b style="color:#fbbf24;">⚠ DUPLICATE SCAN</b>: ${esc_(code)} ab ${rec.scanCount} baar scan hua.`;
+    } else {
+      const st = stockLookup(code);
+      rec = {
+        code, isbn: code, found: !!st,
+        title: st?.title || "", author: st?.author || "", publisher: st?.publisher || "",
+        location: st?.location || "", restriction: st?.restriction || "",
+        wh02: st?.wh02 ?? "", wh03: st?.wh03 ?? "", totalStock: st?.totalStock ?? "",
+        scanCount: 1, manualStock: "", comment: "", firstAt: now, lastAt: now
+      };
+      isbnCheckList.unshift(rec);
+      scanFeedback(st ? "ok" : "bad");
+      if (msg) msg.innerHTML = st
+        ? `✅ Mila: <b>${esc_(rec.title || code)}</b> — Total Stock <b>${esc_(rec.totalStock)}</b>`
+        : `<b style="color:#f87171;">❌ ${esc_(code)} Stock Master me nahi mila</b> (manual stock/comment daal sakte ho).`;
+    }
+    renderIsbnCheck();
+  }
+  function renderIsbnCheck() {
+    const b = document.getElementById("isbnChkBadge");
+    if (b) b.textContent = `${isbnCheckList.length} ISBN`;
+    const tb = document.getElementById("isbnChkBody");
+    if (!tb) return;
+    tb.innerHTML = isbnCheckList.map((r, i) => `
+      <tr style="${r.scanCount > 1 ? "background:rgba(251,191,36,.12);" : (!r.found ? "background:rgba(248,113,113,.10);" : "")}">
+        <td>${isbnCheckList.length - i}</td>
+        <td><b>${esc_(r.code)}</b>${r.found ? "" : "<br><span style='color:#f87171;font-size:11px;'>Not in stock file</span>"}</td>
+        <td>${esc_(r.title)}</td><td>${esc_(r.author)}</td><td>${esc_(r.publisher)}</td>
+        <td>${esc_(r.location)}</td><td>${esc_(r.restriction)}</td>
+        <td>${esc_(r.wh02)}</td><td>${esc_(r.wh03)}</td><td><b>${esc_(r.totalStock)}</b></td>
+        <td>${r.scanCount > 1 ? `<b style="color:#fbbf24;">⚠ ${r.scanCount}</b>` : r.scanCount}</td>
+        <td><input type="number" value="${esc_(r.manualStock)}" style="width:80px;padding:3px 5px;" onchange="isbnChkEdit('${r.code}','manualStock',this.value)" /></td>
+        <td><input type="text" value="${esc_(r.comment)}" style="min-width:140px;padding:3px 5px;" onchange="isbnChkEdit('${r.code}','comment',this.value)" /></td>
+        <td><button class="btn btn-danger btn-sm" onclick="isbnChkDelete('${r.code}')">✕</button></td>
+      </tr>`).join("");
+  }
+  function isbnChkEdit(code, f, v) { const r = isbnCheckList.find(x => x.code === code); if (r) { r[f] = f === "comment" ? cleanStr(v) : v; r.lastAt = Date.now(); } }
+  function isbnChkDelete(code) {
+    const i = isbnCheckList.findIndex(x => x.code === code);
+    if (i >= 0) { isbnCheckList.splice(i, 1); isbnChkRecent.delete(code); renderIsbnCheck(); }
+  }
+  function clearIsbnCheck() { if (isbnCheckList.length && !confirm("Saari ISBN Check list hatani hai?")) return; isbnCheckList.length = 0; renderIsbnCheck(); }
+  function exportIsbnCheckCsv() {
+    if (!isbnCheckList.length) return alert("ISBN Check list khali hai.");
+    const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers = ["ISBN", "Title", "Author", "Publisher", "Location", "Restriction", "WH02 Stock", "WH03 Stock", "WH Total Stock", "Scan Count", "Duplicate", "Found In Stock File", "Manual Stock", "Comment"];
+    const lines = isbnCheckList.slice().reverse().map(r => [
+      `="${r.code}"`, r.title, r.author, r.publisher, r.location, r.restriction, r.wh02, r.wh03, r.totalStock,
+      r.scanCount, r.scanCount > 1 ? "YES" : "NO", r.found ? "YES" : "NO", r.manualStock, r.comment
+    ].map(esc).join(","));
+    const blob = new Blob(["\uFEFF" + [headers.map(esc).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `isbn_stock_check_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function openBoxSeries(rawSeries) {
+    const key = cleanStr(rawSeries || "").toUpperCase();
+    if (!key) return;
+    const rows = packingRowsBySeries.get(key);
+    const msgEl = document.getElementById("boxScanMsg");
+    if (!rows || !rows.length) {
+      if (msgEl) msgEl.textContent = `Box Series "${key}" packing sheet mein nahi mila.`;
+      return;
+    }
+    const primary = rows[0];
+    const stockEntry = stockMasterMap.get(primary.scanIsbn) || null;
+    activeBox = {
+      ...primary,
+      expectedCodes: new Set(rows.map(r => r.scanIsbn)),
+      stockMasterQty: stockEntry ? stockEntry.totalStock : "N/A",
+      resolvedTitle: primary.fnskuTitle || (stockEntry ? stockEntry.title : "")
+    };
+    scannedInActiveBox = [];
+    document.getElementById("physTitleOk").checked = false;
+    document.getElementById("physWeightOk").checked = false;
+    document.getElementById("physDamageOk").checked = false;
+    document.getElementById("qcRemarkInput").value = primary.colZNote || "";
+    const bBadge = document.getElementById("activeBoxBadge");
+    if (bBadge) bBadge.textContent = `Box ${activeBox.boxSeries}`;
+    renderActiveBoxCard();
+    if (msgEl) msgEl.textContent = `Opened Box ${activeBox.boxSeries}: Scan ${activeBox.caseQty} label(s) matching ${activeBox.scanIsbn}.`;
+    const inp = document.getElementById("boxLabelScanInput");
+    if (inp) inp.focus();
+  }
+
+  function boxLimits() {
+    const cq = parseInt(activeBox?.caseQty, 10), q = parseInt(activeBox?.qty, 10);
+    const lim = [cq, q].filter(n => Number.isFinite(n) && n > 0);
+    return { caseQty: Number.isFinite(cq) ? cq : null, qty: Number.isFinite(q) ? q : null, max: lim.length ? Math.min(...lim) : null };
+  }
+  function boxExtraCount() {
+    const L = boxLimits();
+    const total = scannedInActiveBox.length;
+    return { total, extra: L.max ? Math.max(0, total - L.max) : 0, L };
+  }
+  function renderActiveBoxCard() {
+    const el = document.getElementById("activeBoxCard");
+    const ctl = document.getElementById("activeBoxControls");
+    const list = document.getElementById("boxScanList");
+    if (!el) return;
+    if (!activeBox) {
+      el.innerHTML = `<div>No Box open hai.</div><button class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="newBoxOpen()">➕ New Box Open</button>`;
+      if (ctl) ctl.style.display = "none";
+      if (list) list.innerHTML = "";
+      return;
+    }
+    if (ctl) ctl.style.display = "flex";
+    const matchedCount = scannedInActiveBox.filter(s => s.matched).length;
+    const { total, extra, L } = boxExtraCount();
+    el.innerHTML = `
+      <div><b>Box Series:</b> ${esc_(activeBox.boxSeries)} &nbsp;|&nbsp; <b>Title:</b> ${esc_(activeBox.resolvedTitle || "-")}</div>
+      <div><b>Packing Person:</b> ${esc_(activeBox.packingPerson || "-")} &nbsp;|&nbsp; <b>Scan ISBN / FNSKU:</b> ${esc_(activeBox.scanIsbn)}</div>
+      <div><b>QTY:</b> ${esc_(activeBox.qty)} &nbsp;|&nbsp; <b>Case QTY:</b> ${esc_(activeBox.caseQty)} &nbsp;|&nbsp; <b>Matched Scans:</b> <b style="color:${matchedCount === L.caseQty ? '#34d399' : '#fbbf24'}">${matchedCount} / ${esc_(activeBox.caseQty)}</b> &nbsp;|&nbsp; <b>Total scans:</b> ${total}</div>
+      ${extra ? `<div style="color:#f87171;font-weight:700;">⚠ EXTRA SCAN: ${extra} scan limit (${L.max}) se zyada — galat scan ko ✕ se hatao.</div>` : ""}
+      <div><b>Weight:</b> ${esc_(activeBox.weight || "-")} &nbsp;|&nbsp; <b>Location:</b> ${esc_(activeBox.location || "-")} &nbsp;|&nbsp; <b>Stock Master:</b> ${esc_(activeBox.stockMasterQty)}${activeBox.colZNote ? ` &nbsp;|&nbsp; <b>Col Z:</b> ${esc_(activeBox.colZNote)}` : ""}</div>
+    `;
+    if (list) list.innerHTML = scannedInActiveBox.map((sc, i) => {
+      const over = L.max && i >= L.max;
+      const col = over ? "#f87171" : sc.matched ? "#34d399" : "#fbbf24";
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px;border-left:3px solid ${col};margin-bottom:2px;background:rgba(255,255,255,.03);">
+        <span>#${i + 1} ${esc_(sc.code)} — <b style="color:${col}">${over ? "EXTRA" : sc.matched ? "MATCH" : "MISMATCH"}</b></span>
+        <button class="btn btn-danger btn-sm" style="padding:0 7px;" onclick="deleteBoxScan(${i})">✕</button></div>`;
+    }).reverse().join("");
+  }
+
+  function deleteBoxScan(i) {
+    const sc = scannedInActiveBox[i];
+    if (!sc) return;
+    scannedInActiveBox.splice(i, 1);
+    boxRecentScans.delete(sc.code);   // dobara scan allowed
+    renderActiveBoxCard();
+    const msgEl = document.getElementById("boxScanMsg");
+    if (msgEl) msgEl.textContent = `Scan #${i + 1} (${sc.code}) hata diya.`;
+  }
+
+  function newBoxOpen() {
+    activeBox = null; scannedInActiveBox = [];
+    ["physTitleOk", "physWeightOk", "physDamageOk"].forEach(id => { const e = document.getElementById(id); if (e) e.checked = false; });
+    const r = document.getElementById("qcRemarkInput"); if (r) r.value = "";
+    const bBadge = document.getElementById("activeBoxBadge"); if (bBadge) bBadge.textContent = "No Box Open";
+    const si = document.getElementById("boxSeriesInput"); if (si) { si.value = ""; si.focus(); }
+    renderActiveBoxCard();
+    const msgEl = document.getElementById("boxScanMsg");
+    if (msgEl) msgEl.textContent = "Naya Box Series daalein aur Open Box dabayein.";
+  }
+
+  function handleBoxLabelScan(rawVal) {
+    const inp = document.getElementById("boxLabelScanInput");
+    if (inp) inp.value = "";
+    const msgEl = document.getElementById("boxScanMsg");
+    if (!activeBox) {
+      // Box series ke bina scan -> ISBN Stock Check section me jayega
+      const c0 = isValidFullBookCode(rawVal);
+      if (c0 && document.getElementById("scanTarget")?.value !== "qc") return handleIsbnCheckScan(c0, true);
+      if (msgEl) msgEl.textContent = "Pehle Box Series open karein (ya ISBN Stock Check section use karein).";
+      return;
+    }
+    const code = isValidFullBookCode(rawVal);
+    if (!code) {
+      if (msgEl) msgEl.textContent = "Adha/incomplete code ignore kiya gaya. Poora ISBN ya FNSKU scan karein.";
+      scanFeedback("bad");
+      return;
+    }
+    const now = Date.now();
+    const prev = boxRecentScans.get(code) || 0;
+    if (now - prev < BOX_SCAN_COOLDOWN_MS) {
+      if (msgEl) msgEl.textContent = `3s cooldown active: ${code} repeat scan block kiya gaya.`;
+      return;
+    }
+    boxRecentScans.set(code, now);
+    const matched = activeBox.expectedCodes.has(code) || code === activeBox.scanIsbn;
+    scannedInActiveBox.push({ code, matched });
+    renderActiveBoxCard();
+    const matchedCount = scannedInActiveBox.filter(x => x.matched).length;
+    const { extra, L } = boxExtraCount();
+    scanFeedback(extra ? "bad" : matched ? "ok" : "warn");
+    if (msgEl) {
+      msgEl.textContent = extra
+        ? `⚠ EXTRA SCAN! ${scannedInActiveBox.length} scan, limit ${L.max}. Galat wala ✕ se hatao.`
+        : matched
+          ? `MATCHED (${matchedCount}/${activeBox.caseQty}): ${code}`
+          : `MISMATCH! Scanned ${code}, expected ${activeBox.scanIsbn} (${matchedCount}/${activeBox.caseQty})`;
+    }
+  }
+
+  async function confirmBoxQcOk() {
+    if (!activeBox) return alert("Pehle Box Series open karein.");
+    const matchedCount = scannedInActiveBox.filter(x => x.matched).length;
+    const exInfo = boxExtraCount();
+    const caseOk = matchedCount === parseInt(activeBox.caseQty, 10) && !exInfo.extra && scannedInActiveBox.length === matchedCount;
+    const titleOk = document.getElementById("physTitleOk").checked;
+    const weightOk = document.getElementById("physWeightOk").checked;
+    const damageOk = document.getElementById("physDamageOk").checked;
+    const remark = cleanStr(document.getElementById("qcRemarkInput").value);
+    const qcStatus = (caseOk && titleOk && weightOk && damageOk)
+      ? "OK"
+      : `CHECK (${matchedCount}/${activeBox.caseQty} scans${exInfo.extra ? ", EXTRA:" + exInfo.extra : ""}${scannedInActiveBox.length > matchedCount ? ", MISMATCH:" + (scannedInActiveBox.length - matchedCount) : ""}, Title:${titleOk ? "OK" : "NO"}, Wt:${weightOk ? "OK" : "NO"}, Dmg:${damageOk ? "OK" : "NO"})`;
+
+    const record = {
+      boxSeries: activeBox.boxSeries,
+      title: activeBox.resolvedTitle,
+      packingPerson: activeBox.packingPerson,
+      scanIsbn: activeBox.scanIsbn,
+      qty: activeBox.qty,
+      caseQty: activeBox.caseQty,
+      matchedScans: matchedCount,
+      weight: activeBox.weight,
+      location: activeBox.location,
+      stockMaster: activeBox.stockMasterQty,
+      qcStatus,
+      remark
+    };
+    const dupIdx = checkedBoxesList.findIndex(x => x.boxSeries === record.boxSeries);
+    if (dupIdx >= 0) checkedBoxesList.splice(dupIdx, 1);   // same box dobara check = update
+    checkedBoxesList.unshift(record);
+    renderCheckedBoxesTable();
+    scanFeedback("ok");
+    newBoxOpen();
+    const _m = document.getElementById("boxScanMsg");
+    if (_m) _m.textContent = `Box ${record.boxSeries} list me add ho gaya (${qcStatus}). Naya box open karein.`;
+    try {
+      await fetch(`${API_BASE}/packing/qc-record`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ record })
+      });
+    } catch (_) {}
+  }
+
+  function renderCheckedBoxesTable() {
+    const badge = document.getElementById("checkedBoxesBadge");
+    if (badge) badge.textContent = `${checkedBoxesList.length} Checked Boxes`;
+    const tb = document.getElementById("checkedBoxesBody");
+    if (!tb) return;
+    tb.innerHTML = checkedBoxesList.map((r, idx) => `
+      <tr>
+        <td><b>${r.boxSeries}</b></td>
+        <td>${r.title || "-"}</td>
+        <td>${r.packingPerson || "-"}</td>
+        <td>${r.scanIsbn}</td>
+        <td>${r.qty}</td>
+        <td>${r.caseQty}</td>
+        <td>${r.matchedScans}</td>
+        <td>${r.weight || "-"}</td>
+        <td>${r.location || "-"}</td>
+        <td>${r.stockMaster}</td>
+        <td>${r.qcStatus}${r.remark ? ` — ${r.remark}` : ""}</td>
+        <td><button class="btn btn-secondary btn-sm" onclick="editCheckedBox(${idx})">Edit</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function editCheckedBox(idx) {
+    const r = checkedBoxesList[idx];
+    if (!r) return;
+    const st = prompt("QC Status (OK / CHECK / HOLD):", r.qcStatus);
+    if (st === null) return;
+    const rem = prompt("Remark:", r.remark || "");
+    if (rem === null) return;
+    const loc = prompt("Location:", r.location || "");
+    if (loc === null) return;
+    r.qcStatus = cleanStr(st) || r.qcStatus;
+    r.remark = cleanStr(rem);
+    r.location = cleanStr(loc);
+    renderCheckedBoxesTable();
+  }
+
+  function exportCheckedBoxesCsv() {
+    if (!checkedBoxesList.length) return alert("Export karne ke liye checked boxes nahi hain.");
+    const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers = ["Box Series", "Title", "Packing Person", "Scan ISBN", "QTY", "Case QTY", "Matched Scans", "Weight", "Location", "Stock Master", "QC Status", "Remark"];
+    const lines = checkedBoxesList.map(r => [
+      r.boxSeries, r.title, r.packingPerson, `="${r.scanIsbn}"`, r.qty, r.caseQty, r.matchedScans, r.weight, r.location, r.stockMaster, r.qcStatus, r.remark
+    ].map(esc).join(","));
+    const blob = new Blob(["\uFEFF" + [headers.map(esc).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `packing_box_qc_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function uploadFinalStockMaster() {
+    const items = Array.from(stockMasterMap.values());
+    try {
+      const res = await fetch(`${API_BASE}/stock/bulk-upload`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, replace_existing: true })
+      });
+      const data = await res.json();
+      const st = document.getElementById("fileUploadStatus");
+      if (st) st.textContent = `Final stock uploaded: ${data.loaded} ISBNs (v${data.version}).`;
+    } catch (err) {
+      alert("Final stock upload error: " + err.message);
+    }
+  }
+
+  async function syncWarehouseNow() {
+    const pill = document.getElementById("syncPill");
+    try {
+      const [sRes, pRes] = await Promise.all([
+        fetch(`${API_BASE}/stock/sync?since=${lastStockSyncVer}`),
+        fetch(`${API_BASE}/packing/sync?since=${lastPackingSyncVer}`)
+      ]);
+      if (sRes.ok) {
+        const sd = await sRes.json();
+        lastStockSyncVer = sd.version || lastStockSyncVer;
+        for (const u of (sd.updates || [])) {
+          const code = cleanCodeToken(u.isbn);
+          if (code && stockMasterMap.has(code)) {
+            const cur = stockMasterMap.get(code);
+            stockMasterMap.set(code, { ...cur, totalStock: u.total_stock ?? cur.totalStock, location: u.location ?? cur.location });
+          }
+        }
+      }
+      if (pRes.ok) {
+        const pd = await pRes.json();
+        lastPackingSyncVer = pd.version || lastPackingSyncVer;
+      }
+      if (pill) pill.textContent = `Sync: OK (S:v${lastStockSyncVer} / P:v${lastPackingSyncVer})`;
+    } catch (_) {
+      if (pill) pill.textContent = cloud.cfg.enabled ? "Local server off — cloud sync active" : "Sync: Retrying (5s)";
+    }
+  }
+
+
+  async function toggleBoxCamera() {
+    const wrap = document.getElementById("boxCamWrap");
+    const vid = document.getElementById("boxCamVideo");
+    const torchBtn = document.getElementById("boxTorchBtn");
+    if (boxCamStream) {
+      if (boxCamRaf) cancelAnimationFrame(boxCamRaf);
+      boxCamStream.getTracks().forEach(t => t.stop());
+      boxCamStream = null;
+      boxTorchState = false;
+      if (torchBtn) torchBtn.disabled = true;
+      if (wrap) wrap.classList.add("hidden");
+      return;
+    }
+    try { boxCamStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, advanced: [{ focusMode: "continuous" }] }
+    }); } catch (e) { alert("Camera nahi khula: " + e.message + " (HTTPS ya localhost chahiye, permission allow karein)"); return; }
+    if (vid) vid.srcObject = boxCamStream;
+    if (wrap) wrap.classList.remove("hidden");
+    scanTargetChanged();
+    const track = boxCamStream.getVideoTracks()[0];
+    const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+    if (torchBtn) torchBtn.disabled = !caps.torch;
+
+    if ("BarcodeDetector" in window) {
+      const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e"] });
+      const loop = async () => {
+        if (!boxCamStream) return;
+        try {
+          if (vid && vid.readyState >= 2) {
+            const codes = await det.detect(vid);
+            await new Promise(r => setTimeout(r, 90));   // ~10 fps: battery + CPU bachao
+            for (const c of codes) {
+              const valid = isValidFullBookCode(c.rawValue);
+              if (valid) {
+                onCamCode(valid);
+                break;
+              }
+            }
+          }
+        } catch (_) {}
+        boxCamRaf = requestAnimationFrame(loop);
+      };
+      boxCamRaf = requestAnimationFrame(loop);
+    } else {
+      const m = document.getElementById("boxScanMsg");
+      if (m) m.textContent = "Is browser me camera barcode detect nahi hota (Chrome Android use karein) — scanner gun/manual input kaam karega.";
+    }
+  }
+
+  async function toggleBoxTorch() {
+    if (!boxCamStream) return;
+    const track = boxCamStream.getVideoTracks()[0];
+    if (track && track.applyConstraints) {
+      boxTorchState = !boxTorchState;
+      await track.applyConstraints({ advanced: [{ torch: boxTorchState }] });
+    }
+  }
+
+  updateAllCounters();
+  resumeJobPolling();
+  renderActiveBoxCard();
+  renderIsbnCheck();
+  renderResultsTable();
+bootSession();
+  cloudFillForm();
+  cloudStart();
+  refreshDiskLine();
+</script>
+<script>
+/* v47: Label Change tab + refresh-proof auto-save (IndexedDB; 90k rows localStorage me nahi aate) */
+const L = { sheet: new Map(), done: [], box: null, scans: [], last: {} };
+const $l = id => document.getElementById(id);
+function xlsxOut(rows, name, type) {
+  if (!rows.length) return alert("List khali hai.");
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Data");
+  XLSX.writeFile(wb, `${name}_${todayStr()}.${type}`, { bookType: type });
+}
+
+/* checked boxes: edit button */
+const _renderBoxes = renderCheckedBoxesTable;
+renderCheckedBoxesTable = function () {
+  _renderBoxes();
+  [...$l("checkedBoxesBody").rows].forEach((tr, i) => {
+    const b = document.createElement("button"); b.className = "btn btn-sm"; b.textContent = "✎";
+    b.onclick = () => { const v = prompt("Remark", checkedBoxesList[i].remark || ""); if (v !== null) { checkedBoxesList[i] = { ...checkedBoxesList[i], remark: v }; renderCheckedBoxesTable(); } };
+    tr.lastElementChild.appendChild(b);
+  });
+};
+
+/* camera: Label tab me wahi chhota panel */
+const _camCode = onCamCode, _switch = switchTab, _camHome = $l("boxCamWrap").parentNode, _camNext = $l("boxCamWrap").nextSibling;
+$l("scanTarget").add(new Option("Label Change", "label"));
+onCamCode = code => _camCode(code);
+switchTab = function (id, btn) {
+  _switch(id, btn);
+  _camHome.insertBefore($l("boxCamWrap"), _camNext); if ($l("scanTarget").value === "label") $l("scanTarget").value = "qc";
+};
+
+/* auto-save */
+(function () {
+  if (!window.indexedDB) return;
+  const stores = {
+    stock: [() => stockMasterMap, m => m.forEach((v, k) => stockMasterMap.set(k, v))],
+    packing: [() => packingRowsBySeries, m => m.forEach((v, k) => packingRowsBySeries.set(k, v))],
+    boxes: [() => checkedBoxesList, a => checkedBoxesList.push(...a)],
+    isbnchk: [() => isbnCheckList, a => isbnCheckList.push(...a)],
+    label: [() => ({ sheet: L.sheet, done: L.done }), o => Object.assign(L, o)],
+  };
+  const seen = {};
+  const sig = k => {
+    if (k === "stock" || k === "packing") { const m = stores[k][0](), f = m.values().next().value; return [m.size, f]; }
+    if (k === "label") return [L.sheet, JSON.stringify(L.done)];
+    return [JSON.stringify(stores[k][0]())];
+  };
+  const req = indexedDB.open("wh_autosave", 1);
+  req.onupgradeneeded = () => req.result.createObjectStore("kv");
+  req.onsuccess = () => {
+    const db = req.result; let left = Object.keys(stores).length;
+    const save = () => { for (const k in stores) { const s = sig(k); if (seen[k] && s.every((v, i) => v === seen[k][i])) continue;
+      const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(stores[k][0](), k);
+      tx.oncomplete = () => seen[k] = s; tx.onerror = () => console.warn("auto-save fail", k); } };
+    for (const k in stores) {
+      const g = db.transaction("kv").objectStore("kv").get(k);
+      g.onsuccess = () => {
+        const cur = stores[k][0](), empty = k === "label" ? !L.sheet.size && !L.done.length : !(cur.size || cur.length);
+        if (g.result && empty) stores[k][1](g.result);
+        if (--left) return;
+        renderCheckedBoxesTable(); renderIsbnCheck();
+        if (stockMasterMap.size) $l("stockCountBadge").textContent = `${stockMasterMap.size.toLocaleString()} Stock ISBNs`;
+        if (packingRowsBySeries.size) $l("packingSheetBadge").textContent = `${packingRowsBySeries.size} Boxes (saved)`;
+        setInterval(save, 1000); addEventListener("pagehide", save);
+      };
+    }
+  };
+})();
+</script>
+<script>
+function todayStr() { return new Date().toLocaleDateString("en-CA"); }
+function expName(ext) {
+  const want = [...new Set(extractedRows.map(r => r.working_source).filter(Boolean))];
+  const sel = [...document.querySelectorAll("select")].map(e => e.value).find(v => want.includes(v));
+  let n = sel || (want.length === 1 ? want[0] : "");
+  if (!n || n.includes("|")) n = prompt("Export file ka source naam likhein:", n.split("|")[0].trim() || "Books") || "Books";
+  return `${n.trim().replace(/[^\w-]+/g, "_")}_${todayStr()}.${ext}`;
+}
+let trk = {};
+try { trk = JSON.parse(localStorage.getItem("wh_tracking") || "{}"); } catch (e) {}
+const trkDone = r => /delivered/i.test(r.status) && !/not |attempt|undeliver|out for/i.test(r.status);
+function trkAdd() {
+  document.getElementById("trkIds").value.split(/[\s,;]+/).filter(x => x.length >= 8).forEach(id => trk[id] = trk[id] || { status: "", remark: "", date: "", location: "" });
+  document.getElementById("trkIds").value = ""; trkRender();
+}
+function trkCopy() {
+  const ids = Object.keys(trk).filter(k => !trkDone(trk[k]));
+  navigator.clipboard.writeText(ids.join("\n")).then(() => alert(ids.length + " IDs copy ho gayi"));
+}
+async function trkUpload(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const wb = /csv$/i.test(f.name) ? XLSX.read(await f.text(), { type: "string", raw: true }) : XLSX.read(await f.arrayBuffer(), { type: "array" });
+  XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false }).forEach(r => {
+    const id = String(r["Tracking Number"] || "").replace(/[^0-9A-Za-z]/g, "");
+    if (id) trk[id] = { status: r.Status || "", remark: r.Remark || "", date: r.Date || "", location: r.Location || "" };
+  });
+  inp.value = ""; trkRender();
+}
+function trkRows() {
+  const f = document.getElementById("trkFilter").value;
+  return Object.entries(trk).filter(([, r]) => f === "all" || (f === "done") === trkDone(r));
+}
+function trkRender() {
+  try { localStorage.setItem("wh_tracking", JSON.stringify(trk)); } catch (e) { alert("Browser storage full: export karke Clear karein."); }
+  const all = Object.values(trk), d = all.filter(trkDone).length;
+  document.getElementById("trkSum").textContent = `Total ${all.length} • Delivered ${d} • Pending ${all.length - d}`;
+  document.getElementById("trkBody").innerHTML = trkRows().slice(0, 500).map(([id, r]) => `<tr><td>${esc_(id)}</td><td>${esc_(r.status || "Pending")}</td><td>${esc_(r.remark)}</td><td>${esc_(r.date)}</td><td>${esc_(r.location)}</td></tr>`).join("");
+}
+function trkExport() {
+  const ws = XLSX.utils.json_to_sheet(trkRows().map(([id, r]) => ({ "Tracking Number": id, Status: r.status, Remark: r.remark, Date: r.date, Location: r.location })));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Tracking");
+  XLSX.writeFile(wb, `USPS_Tracking_${todayStr()}.xlsx`);
+}
+trkRender();
+</script>
+<style>
+header{position:relative;padding-top:52px!important}
+#topRight{position:absolute;top:8px;right:10px;display:flex;align-items:center;gap:8px}
+.trk-bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#warehouseTab input:not([type=checkbox]):not([type=file]),#warehouseTab .btn{min-height:40px}
+#warehouseTab h3{border-left:4px solid #3b82f6;padding-left:8px}
+#warehouseTab .table-wrap{max-height:420px;overflow:auto}
+#warehouseTab th{position:sticky;top:0;background:#1e293b;color:#fff}
+@media(max-width:800px){#warehouseTab .grid-2{grid-template-columns:1fr}}
+</style>
+<script>
+  if (location.protocol.startsWith("http"))
+    document.querySelectorAll('[src^="http://localhost:8000"],[href^="http://localhost:8000"]').forEach(el => {
+      const k = el.hasAttribute("src") ? "src" : "href";
+      el.setAttribute(k, el.getAttribute(k).replace("http://localhost:8000", ""));
+    });
+</script>
+<style>/* tracking/extension jaisa rang */
+.btn{background:linear-gradient(90deg,#1d4ed8,#6d28d9);color:#fff;font-weight:600}.btn:hover{filter:brightness(1.15)}
+.btn-success{background:#15803d}.btn-danger{background:#dc2626}.btn-warning{background:#ea580c}.btn-secondary{background:#475569}
+.card{border-top:3px solid #f59e0b}</style>
+</body>
+</html>
