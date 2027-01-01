@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tracking</title>
+<style>:root{color-scheme:light}body{font:14px system-ui;background:#fff7ed;color:#1f2937;margin:0;padding:14px}
+button,input,select,textarea{font:inherit;background:#fff;color:#1f2937;border:1px solid #cbd5e1;border-radius:8px;padding:7px 12px;margin:3px}textarea{width:100%;box-sizing:border-box}
+button{cursor:pointer;font-weight:600;border:0;background:#334155;color:#fff}button:hover{filter:brightness(1.15)}
+#tabs{background:linear-gradient(90deg,#1e3a8a,#6d28d9);border-radius:12px;padding:6px}#tabs button{background:transparent}#tabs button.on{background:#f59e0b;color:#111}
+.go{background:#ea580c}.c1{background:#2563eb}.c2{background:#15803d}.c3{background:#7c3aed}.c4{background:#dc2626}.c5{background:#0f766e}
+progress{width:100%;height:14px;accent-color:#16a34a}.w{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}td,th{border-bottom:1px solid #e2e8f0;padding:6px;text-align:left}tr:first-child{background:#111827;color:#fff}tr.g{background:#dcfce7}
+#count{float:right;background:#dbeafe;border-radius:99px;padding:4px 12px;font-weight:700}a{color:#1d4ed8!important}</style>
+<a href="/" style="color:#93c5fd">← Home</a> <b>v85</b><div id="tabs"></div>
+<textarea id="ids" rows="5"></textarea><div>Browser <select id="browser"><option>edge<option>chrome<option>firefox</select> Batch <input id="batch" type="number" style="width:80px"> Wait(s) <input id="wait" type="number" value="45" style="width:80px"><input id="url" placeholder="Site URL (khali = default)" size="34"></div>
+<div id="btns"></div><progress id="bar" value="0"></progress><div id="msg"></div><input id="find" placeholder="Search / status filter"><span id="cols"></span><div class="w"><table id="tb"></table></div>
+<script>
+const $=i=>document.getElementById(i),K={aramex:['Aramex',1,['status','date','time','location','remark']],dpd:['DPD',1,['status','date','time','location','remark']],fedex:['FedEx',30,['ship_date','shipper','recipient','status','delivered','scheduled','service']],ups:['UPS',1,['status','date','time','location','remark']],isbn:['India / US ISBN',1,['india_isbn','us_isbn','status']],usps:['USPS',35,['status','remark','date','location']],dhl:['DHL',10,['status','date','details']],t123:['Track123',100,['status','date','remark']]};
+let k='usps',data=[],off=new Set();
+const btn=(p,t,f,c='')=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.className=c;$(p).append(b);return b};
+for(const x in K)btn('tabs',K[x][0],()=>pick(x)).id='t_'+x;
+async function cmd(c){if(c==='clear'&&!$('btns').dataset.ok){$('btns').dataset.ok=1;$('msg').textContent='Pakka? Clear dobara dabayein';return}delete $('btns').dataset.ok;
+const r=await(await fetch(`/tools/${k}/${c}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:$('ids').value,browser:$('browser').value,batch:$('batch').value,wait:$('wait').value,url:$('url').value})})).json();if(r.error)$('msg').textContent=r.error}
+[['▶ Run','start'],['⏸ Pause','pause'],['⏵ Resume','resume'],['⏹ Stop','stop'],['🔁 Retry failed','retry'],['🗑 Clear','clear']].forEach(([t,c])=>btn('btns',t,()=>cmd(c),c==='start'?'go':''));
+const cols=()=>K[k][2].filter(c=>!off.has(c)),head=()=>[k==='rank'||k==='isbn'?'ISBN':'Tracking Number',...cols()],rows=()=>data.filter(r=>Object.values(r).join(' ').toLowerCase().includes($('find').value.toLowerCase()));
+function out(sep){const q=v=>{v=String(v||'');return sep===','?`"${v.replace(/"/g,'""')}"`:v.replace(/[\t\n]/g,' ')};return[head().join(sep),...rows().map(r=>[`="${r.id.replace(/"/g,'')}"`,...cols().map(c=>/_isbn$/.test(c)&&r[c]?`="${r[c]}"`:q(r[c]))].join(sep))].join('\r\n')}
+btn('btns','📥 Excel (CSV)',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out(',')],{type:'text/csv'}));a.download=`${k}_${new Date().toLocaleDateString('en-CA')}.csv`;a.click()});
+btn('btns','📋 Copy',()=>navigator.clipboard.writeText(out('\t')));
+function draw(){const t=$('tb');t.innerHTML='';const tr=t.insertRow();head().forEach(h=>tr.insertCell().textContent=h);rows().slice(0,1000).forEach(r=>{const x=t.insertRow();if(/^delivered/i.test(r.status))x.className='g';[r.id,...cols().map(c=>r[c])].forEach(v=>x.insertCell().textContent=String(v||'').slice(0,160))})}
+const typed={};function pick(x){if(typed.on)typed[typed.on]=$('ids').value;typed.on=x;$('ids').value=typed[x]||'';k=x;data=[];off=new Set();for(const y in K)$('t_'+y).className=y===x?'on':'';$('ids').placeholder=x==='rank'||x==='isbn'?'ISBN paste karein':'Tracking IDs paste karein';$('batch').value=K[x][1];$('url').value='';$('cols').innerHTML='';K[x][2].forEach(c=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>{i.checked?off.delete(c):off.add(c);draw()};l.append(i,c);$('cols').append(l)});draw();poll()}
+async function poll(){const at=k;try{const s=await(await fetch('/tools/'+at)).json();if(at!==k)return;data=s.rows;const d=data.filter(r=>r.status),n=re=>d.filter(r=>re.test(r.status)).length;$('bar').max=data.length||1;$('bar').value=d.length;$('msg').textContent=`${d.length}/${data.length} • Delivered ${n(/^delivered/i)} • Transit ${n(/transit|way|out for/i)} • Not Read ${n(/NOT READ/)} • ${s.msg}`;draw()}catch(e){$('msg').textContent='Server offline'}}
+$('find').oninput=draw;pick(K[k]?k:'usps');setInterval(poll,2500);
+$('tabs').insertAdjacentHTML('afterend',`<p><a href="/toolsx/export" style="color:#93c5fd">📥 Final Excel (har courier ki alag sheet)</a></p>`);
+if(location.hash==='#isbn'){pick('isbn');$('tabs').style.display='none';document.querySelector('a[href="/toolsx/export"]').parentNode.remove()}
+else{$('t_isbn').style.display='none';if(k==='isbn')pick('usps')}
+</script>
+<script>
+if(!navigator.clipboard)Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}}});   // network (http) par bhi Copy
+const store=(x,v)=>{try{return v===undefined?localStorage.getItem('q_'+x)||'':localStorage.setItem('q_'+x,v)}catch(e){return''}};
+for(const x in K)typed[x]=store(x);if(!$('ids').value)$('ids').value=typed[k];
+[...$('btns').children].forEach(b=>{const m={'Pause':'c3','Resume':'c1','Stop':'c4','Retry':'c5','Clear':'c4','Excel':'c2'};for(const n in m)if(b.textContent.includes(n))b.className=m[n]});
+btn('btns','⏭ Next Batch',()=>cmd('next'),'c1');
+btn('btns','💾 Save Queue',()=>{store(k,$('ids').value);$('msg').textContent='Queue save ho gayi'},'c3');
+btn('btns','📄 Not Read IDs copy',()=>navigator.clipboard.writeText(data.filter(r=>/NOT READ/.test(r.status)).map(r=>r.id).join('\n')),'c5');
+let armed=0;btn('btns','♻ Reset All',async()=>{if(Date.now()-armed>5000){armed=Date.now();$('msg').textContent='Pakka? Reset All dobara dabayein';return}
+$('btns').dataset.ok=1;await cmd('clear');$('ids').value=typed[k]='';store(k,'');data=[];draw()},'c4');
+$('find').insertAdjacentHTML('beforebegin','<span id="count"></span><div id="chips"></div>');
+[['Sab','','c1'],['Delivered','delivered','c2'],['Transit','transit','c3'],['Not Available','not available','c5'],['Not Read','not read','c4']].forEach(([t,q,c])=>btn('chips',t,()=>{$('find').value=q;draw()},c));
+setInterval(()=>{$('count').textContent=`Queue: ${data.filter(r=>r.status).length}/${data.length} | Saved: ${data.filter(r=>r.status&&!/NOT READ/.test(r.status)).length}`},1000);
+</script>
+<script>
+if(location.hash!=='#isbn'){(()=>{const t=document.getElementById('tabs'),b=document.createElement('button'),d=document.createElement('div');
+b.textContent='ISBN Data';d.hidden=true;
+d.innerHTML='<textarea id="bx" rows="6" style="width:100%" placeholder="ISBN paste karein"></textarea><p><select id="bm"><option>amazon.in</option><option>amazon.com</option></select> <select id="bb"><option>edge</option><option>chromium</option><option>firefox</option></select> <button id="br">Run</button> <button id="bs">Stop</button> <button id="bc">Resume (CAPTCHA)</button> <button id="be">Excel (CSV)</button></p><p id="bg"></p><div style="overflow:auto"><table id="bt" border="1"></table></div>';
+t.append(b);document.body.append(d);
+const q=i=>d.querySelector('#'+i);let job='',rows=[],hid=[];
+const show=on=>{if(on===!d.hidden)return;if(on){hid=[...document.body.children].filter(e=>e!==d&&e!==t&&!e.contains(t)&&e.tagName!=='SCRIPT'&&!e.hidden);hid.forEach(e=>e.hidden=true)}else hid.forEach(e=>e.hidden=false);d.hidden=!on};
+t.addEventListener('click',e=>show(e.target===b));
+const post=u=>fetch(u+'?user_id=tools&job_id='+job,{method:'POST'});
+q('br').onclick=async()=>{const items=q('bx').value.split(/[\s,]+/).filter(Boolean).map(x=>({query:x,mode:'isbn'}));if(!items.length)return;
+const r=await fetch('/extract/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'isbn',items,marketplace:q('bm').value,browser:q('bb').value,user_id:'tools'})});const j=await r.json();if(!r.ok){q('bg').textContent=j.detail||'Start nahi hua';return}job=j.job_id;rows=[]};
+q('bs').onclick=()=>post('/extract/stop');q('bc').onclick=()=>post('/extract/resume-captcha');
+const table=()=>{const c=[...new Set(rows.flatMap(Object.keys))].filter(k=>!k.startsWith('_'));return rows.length?[c,...rows.map(r=>c.map(k=>String(r[k]??'')))]:[]};
+q('be').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+table().map(r=>r.map(v=>'"'+(/^\d{10,}$/.test(v)?'=""'+v+'""':v.replace(/"/g,'""'))+'"').join(',')).join('\n')]));a.download='isbn_data.csv';a.click()};
+setInterval(async()=>{if(!job||d.hidden)return;const s=await(await fetch('/extract/progress?user_id=tools&job_id='+job)).json();rows=s.rows||[];q('bg').textContent=`${s.completed||0}/${s.total||0} ${s.status_msg||''}`;const x=q('bt');x.innerHTML='';table().forEach(r=>{const tr=x.insertRow();r.forEach(v=>tr.insertCell().textContent=v)})},2000)})()}
+</script>
