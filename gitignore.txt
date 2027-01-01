@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+settings.json
+.playwright_ready
+app/debug/
+*profile*/
+*.xlsx
+*.csv
+*.db
+*.log
+*.zip
